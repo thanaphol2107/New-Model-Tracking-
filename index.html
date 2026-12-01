@@ -1,0 +1,4237 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NM Tracker" />
+  <meta name="theme-color" content="#090D16" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Inline SVG App Icons (100% Offline, No External Assets) -->
+  <link
+    rel="apple-touch-icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230A84FF'/%3E%3Cstop offset='100%25' stop-color='%231E293B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Cpolygon points='90,42 134,67 90,92 46,67' fill='%2393C5FD'/%3E%3Cpolygon points='46,67 90,92 90,140 46,115' fill='%230A84FF'/%3E%3Cpolygon points='134,67 90,92 90,140 134,115' fill='%231D4ED8'/%3E%3Cpolyline points='90,42 134,67 134,115 90,140 46,115 46,67 90,42' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230A84FF'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='25' fill='white' font-family='sans-serif' font-weight='800'%3ENM%3C/text%3E%3C/svg%3E"
+  />
+
+  <title>NM Tracker — APQP, Process Flow & Master Tool Database</title>
+
+  <style>
+    /* ==========================================================================
+       1. iOS DARK MODE DESIGN TOKENS & BASE RESET (100% OFFLINE CSS)
+       ========================================================================== */
+    :root {
+      color-scheme: dark;
+      --bg-primary: #090D16;
+      --bg-card: #131926;
+      --bg-elevated: #1C2434;
+      --bg-input: #1E2738;
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --ios-blue: #0A84FF;
+      --ios-cyan: #38BDF8;
+      --ios-green: #30D158;
+      --ios-amber: #FF9F0A;
+      --ios-red: #FF453A;
+      --ios-purple: #BF5AF2;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Sukhumvit Set", "Noto Sans Thai", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      line-height: 1.42;
+    }
+
+    /* Minimum 16px on form inputs prevents iOS Safari automatic viewport zoom */
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 16px;
+      color: var(--text-primary);
+    }
+
+    input[type="date"] {
+      color-scheme: dark;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.14s ease, opacity 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      letter-spacing: -0.02em;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .truncate {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       2. APP SHELL, STICKY HEADER & FROSTED GLASS BOTTOM TAB BAR
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      margin: 0 auto;
+      min-height: 100vh;
+      width: 100%;
+      max-width: 540px;
+      background-color: var(--bg-primary);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: rgba(9, 13, 22, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-subtitle {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .primary-pill-btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      background-color: var(--ios-blue);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 6px 18px rgba(10, 132, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    .app-main {
+      flex: 1;
+      padding: 14px 16px calc(92px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .view-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Bottom Tab Bar */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+    }
+
+    .bottom-nav-inner {
+      max-width: 540px;
+      margin: 0 auto;
+      background-color: rgba(19, 25, 38, 0.92);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid var(--border-subtle);
+      padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .nav-btn {
+      min-height: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .nav-btn.active {
+      color: var(--ios-blue);
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       3. CARDS, KPI STRIP, SEARCH, FILTERS & BADGES
+       ========================================================================== */
+    .card {
+      border-radius: 22px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 16px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .kpi-box {
+      border-radius: 18px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 11px 11px 10px;
+      min-width: 0;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .kpi-val {
+      font-size: 21px;
+      font-weight: 800;
+      margin-top: 2px;
+      line-height: 1.15;
+    }
+
+    .kpi-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .input-field {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 14px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 14px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .input-field:focus {
+      border-color: var(--ios-blue);
+    }
+
+    .input-field::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input {
+      background-color: var(--bg-card);
+      padding-left: 40px;
+      padding-right: 38px;
+      border-radius: 16px;
+    }
+
+    .clear-search-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      background-color: var(--bg-elevated);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .filter-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      min-height: 36px;
+      padding: 0 13px;
+      border-radius: 9999px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .filter-pill.active {
+      background-color: var(--ios-blue);
+      border-color: var(--ios-blue);
+      color: #FFFFFF;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-blue   { background-color: rgba(10, 132, 255, 0.16); color: var(--ios-blue); }
+    .badge-cyan   { background-color: rgba(56, 189, 248, 0.16); color: var(--ios-cyan); }
+    .badge-green  { background-color: rgba(48, 209, 88, 0.16);  color: var(--ios-green); }
+    .badge-amber  { background-color: rgba(255, 159, 10, 0.18); color: var(--ios-amber); }
+    .badge-red    { background-color: rgba(255, 69, 58, 0.16);  color: var(--ios-red); }
+    .badge-purple { background-color: rgba(191, 90, 242, 0.16); color: var(--ios-purple); }
+    .badge-neutral { background-color: var(--bg-elevated); color: #CBD5E1; }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px;
+      padding: 0 15px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background-color: var(--ios-blue);
+      color: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(10, 132, 255, 0.28);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-elevated);
+      color: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-green-soft {
+      background-color: rgba(48, 209, 88, 0.16);
+      color: var(--ios-green);
+      border: 1px solid rgba(48, 209, 88, 0.32);
+    }
+
+    .btn-danger-soft {
+      background-color: rgba(255, 69, 58, 0.15);
+      color: var(--ios-red);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 11px;
+      font-size: 12px;
+    }
+
+    /* ==========================================================================
+       4. TAB 1: CLEAN PROJECT CARDS
+       ========================================================================== */
+    .part-card {
+      border-radius: 22px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .part-card:active {
+      transform: scale(0.988);
+      border-color: rgba(10, 132, 255, 0.55);
+    }
+
+    .part-card-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .iso-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #1E293B, #0F172A);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .iso-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .flow-dots-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 10px;
+      border-radius: 13px;
+      background-color: rgba(28, 36, 52, 0.72);
+      scrollbar-width: none;
+    }
+
+    .flow-dots-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .op-dot-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background-color: rgba(9, 13, 22, 0.6);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+
+    .dot-pending { background-color: #64748B; }
+    .dot-trial   { background-color: var(--ios-amber); box-shadow: 0 0 6px rgba(255, 159, 10, 0.75); }
+    .dot-done    { background-color: var(--ios-green); }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    }
+
+    /* ==========================================================================
+       5. TAB 2: MASTER TOOL DATABASE CARDS
+       ========================================================================== */
+    .tool-db-card {
+      border-radius: 20px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tool-code-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background-color: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--ios-cyan);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .tool-spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 13px;
+      background-color: rgba(28, 36, 52, 0.65);
+      font-size: 11.5px;
+    }
+
+    .xref-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.09);
+      font-size: 11px;
+    }
+
+    .xref-chip {
+      padding: 2.5px 8px;
+      border-radius: 7px;
+      background-color: rgba(10, 132, 255, 0.14);
+      color: #93C5FD;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       6. FULL-SCREEN PART DETAIL VIEW & 4 SUB-TABS
+       ========================================================================== */
+    .detail-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background-color: var(--bg-primary);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    .detail-overlay.open {
+      transform: translateX(0);
+    }
+
+    .detail-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background-color: rgba(9, 13, 22, 0.92);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: max(12px, env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .detail-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px calc(44px + env(safe-area-inset-bottom));
+      max-width: 540px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    /* Compact Side-by-Side Hero Card */
+    .hero-card {
+      border-radius: 22px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .hero-iso-box {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      border-radius: 16px;
+      background: radial-gradient(circle at center, #1E293B 0%, #0D121C 100%);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hero-iso-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      cursor: zoom-in;
+    }
+
+    .hero-cam-btn {
+      position: absolute;
+      right: 5px;
+      bottom: 5px;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background-color: rgba(19, 25, 38, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    /* 4-Tab Segmented Control */
+    .subtab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 16px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .subtab-btn {
+      min-height: 38px;
+      padding: 0 4px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+    }
+
+    .subtab-btn.active {
+      background-color: var(--ios-blue);
+      color: #FFFFFF;
+    }
+
+    /* Flow & Capacity Elements */
+    .line-cap-strip {
+      border-radius: 20px;
+      background: linear-gradient(135deg, #152136 0%, #131926 100%);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .metric-3-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .metric-tile {
+      border-radius: 13px;
+      background-color: rgba(9, 13, 22, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      padding: 8px 9px;
+      min-width: 0;
+    }
+
+    .op-card {
+      border-radius: 20px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .op-card.bottleneck {
+      border-color: rgba(255, 159, 10, 0.55);
+    }
+
+    .op-badge {
+      padding: 3px 9px;
+      border-radius: 8px;
+      background-color: rgba(10, 132, 255, 0.18);
+      border: 1px solid rgba(10, 132, 255, 0.35);
+      color: var(--ios-cyan);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .status-pill-btn {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-pill-btn.pending { background-color: var(--bg-elevated); color: #CBD5E1; }
+    .status-pill-btn.trial   { background-color: rgba(255, 159, 10, 0.2); color: var(--ios-amber); border: 1px solid rgba(255, 159, 10, 0.45); }
+    .status-pill-btn.done    { background-color: rgba(48, 209, 88, 0.2); color: var(--ios-green); border: 1px solid rgba(48, 209, 88, 0.45); }
+
+    .op-tool-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background-color: var(--bg-elevated);
+      font-size: 11px;
+      color: #E2E8F0;
+      max-width: 100%;
+    }
+
+    .flow-arrow-line {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 22px;
+      color: var(--ios-blue);
+    }
+
+    /* APQP Phase & Task Rows */
+    .phase-card {
+      border-radius: 20px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .phase-btn {
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .phase-body {
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      padding: 4px 14px 12px;
+    }
+
+    .task-row {
+      min-height: 46px;
+      padding: 9px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    }
+
+    .task-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .check-box {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 2px solid var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .check-box.checked {
+      background-color: var(--ios-green);
+      border-color: var(--ios-green);
+    }
+
+    /* ==========================================================================
+       7. BOTTOM SHEETS, LIGHTBOX, DIALOG & TOAST
+       ========================================================================== */
+    .modal-root {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+    }
+
+    .modal-root.z-55 {
+      z-index: 55;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(4, 7, 13, 0.82);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+    }
+
+    .sheet-container {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .sheet-panel {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 540px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 28px 28px 0 0;
+      background-color: var(--bg-card);
+      border-top: 1px solid var(--border-strong);
+      padding: 12px 18px max(22px, env(safe-area-inset-bottom));
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    .sheet-panel.open {
+      transform: translateY(0);
+    }
+
+    .sheet-grabber {
+      width: 38px;
+      height: 4px;
+      border-radius: 9999px;
+      background-color: rgba(148, 163, 184, 0.3);
+      margin: 0 auto 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .segmented-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      padding: 4px;
+      border-radius: 14px;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .segmented-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      padding: 4px;
+      border-radius: 14px;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .seg-btn {
+      min-height: 38px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .seg-btn.active {
+      background-color: var(--ios-blue);
+      color: #FFFFFF;
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-chip {
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #E2E8F0;
+    }
+
+    .quick-chip.active {
+      background-color: rgba(10, 132, 255, 0.22);
+      border-color: var(--ios-blue);
+      color: #FFFFFF;
+    }
+
+    /* Tool DB Picker Box inside Part Tool Sheet */
+    .db-picker-list {
+      max-height: 155px;
+      overflow-y: auto;
+      border-radius: 14px;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .db-pick-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background-color: var(--bg-elevated);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .db-pick-item.selected {
+      background-color: rgba(10, 132, 255, 0.22);
+      border: 1px solid var(--ios-blue);
+    }
+
+    /* Lightbox & Dialog & Toast */
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      background-color: rgba(4, 7, 13, 0.96);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lightbox-top {
+      padding: max(14px, env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .lightbox-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: auto;
+    }
+
+    .lightbox-body img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    .dialog-center {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .dialog-card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 320px;
+      border-radius: 24px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.75);
+    }
+
+    .dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .dialog-btn {
+      min-height: 48px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .dialog-btn + .dialog-btn {
+      border-left: 1px solid var(--border-subtle);
+    }
+
+    .toast {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translate(-50%, -18px);
+      z-index: 80;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast-pill {
+      padding: 10px 16px;
+      border-radius: 9999px;
+      background-color: rgba(28, 36, 52, 0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+
+    <!-- ==================== STICKY CONTEXTUAL HEADER ==================== -->
+    <header class="app-header">
+      <div class="header-row">
+        <div style="min-width:0;">
+          <h1 id="main-header-title" class="header-title">
+            <span>NM Tracker</span>
+            <span class="badge badge-cyan" style="font-size:10px; padding:2px 7px;">NEW MODEL</span>
+          </h1>
+          <p id="main-header-sub" class="header-subtitle truncate">ติดตามขึ้นโมเดลใหม่ • Flow & Master Tool DB</p>
+        </div>
+
+        <button id="btn-header-primary" type="button" class="primary-pill-btn">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span id="btn-header-primary-text">เพิ่ม Part</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="app-main">
+
+      <!-- ==================== TAB 1: โปรเจกต์ (PROJECTS) ==================== -->
+      <section id="view-projects" class="view-stack">
+
+        <!-- 3 Compact KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <p class="kpi-label">กำลังขึ้นโมเดล</p>
+            <p id="kpi-active" class="kpi-val tabular" style="color:var(--ios-blue);">0</p>
+            <p id="kpi-total-sub" class="kpi-sub tabular">ทั้งหมด 0 Part</p>
+          </div>
+          <div class="kpi-box">
+            <p class="kpi-label">ใกล้ส่ง PPAP</p>
+            <p id="kpi-urgent" class="kpi-val tabular" style="color:var(--ios-amber);">0</p>
+            <p class="kpi-sub">ภายใน ≤ 7 วัน</p>
+          </div>
+          <div class="kpi-box">
+            <p class="kpi-label">ความพร้อมเฉลี่ย</p>
+            <p id="kpi-avg" class="kpi-val tabular" style="color:var(--ios-green);">0%</p>
+            <p class="kpi-sub">APQP / PPAP</p>
+          </div>
+        </div>
+
+        <!-- Search Box -->
+        <div class="search-wrap">
+          <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input id="proj-search" type="text" placeholder="ค้นหา Part No., ชื่อชิ้นงาน, ลูกค้า..." class="input-field search-input" />
+          <button id="btn-clear-proj-search" type="button" class="clear-search-btn hidden" aria-label="ล้างคำค้นหา">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="filter-row">
+          <button type="button" data-pfilter="all" class="proj-filter-btn filter-pill active">ทั้งหมด <span id="p-cnt-all" class="tabular">0</span></button>
+          <button type="button" data-pfilter="active" class="proj-filter-btn filter-pill">กำลังทำ <span id="p-cnt-active" class="tabular">0</span></button>
+          <button type="button" data-pfilter="urgent" class="proj-filter-btn filter-pill">ด่วน/ใกล้ส่ง <span id="p-cnt-urgent" class="tabular">0</span></button>
+          <button type="button" data-pfilter="ready" class="proj-filter-btn filter-pill">เสร็จ 100% <span id="p-cnt-ready" class="tabular">0</span></button>
+        </div>
+
+        <!-- Parts Feed -->
+        <div id="projects-list" class="view-stack"></div>
+
+      </section>
+
+      <!-- ==================== TAB 2: คลัง TOOL (MASTER TOOL DATABASE) ==================== -->
+      <section id="view-tooldb" class="view-stack hidden">
+
+        <!-- Smart Search for Tool Code / Description / Brand / Part -->
+        <div class="search-wrap">
+          <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input id="tooldb-search" type="text" placeholder="ค้นหา Tool Code, Description, เกรด หรือ Part No..." class="input-field search-input" />
+          <button id="btn-clear-tooldb-search" type="button" class="clear-search-btn hidden" aria-label="ล้างคำค้นหา">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div class="filter-row">
+          <button type="button" data-tcat="all" class="tdb-cat-btn filter-pill active">ทั้งหมด <span id="t-cnt-all" class="tabular">0</span></button>
+          <button type="button" data-tcat="cutting_tool" class="tdb-cat-btn filter-pill">🔪 Cutting Tool <span id="t-cnt-cut" class="tabular">0</span></button>
+          <button type="button" data-tcat="holder_jig" class="tdb-cat-btn filter-pill">🗜️ Holder/Jig <span id="t-cnt-jig" class="tabular">0</span></button>
+          <button type="button" data-tcat="gauge" class="tdb-cat-btn filter-pill">📏 Gauge <span id="t-cnt-gauge" class="tabular">0</span></button>
+          <button type="button" data-tcat="standard" class="tdb-cat-btn filter-pill">📋 Working Std <span id="t-cnt-std" class="tabular">0</span></button>
+        </div>
+
+        <!-- Master Tool Cards List -->
+        <div id="tooldb-list" class="view-stack"></div>
+
+      </section>
+
+      <!-- ==================== TAB 3: สำรองข้อมูล (BACKUP & DATA) ==================== -->
+      <section id="view-backup" class="view-stack hidden">
+
+        <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <h2 style="font-size:16px; font-weight:700;">สถานะข้อมูลในเครื่อง iPhone</h2>
+              <p style="font-size:12px; color:var(--text-secondary); margin-top:2px;">เก็บในเครื่อง 100% (Offline & NDA Safe)</p>
+            </div>
+            <span class="badge badge-green">🔒 Offline</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="metric-tile" style="background:var(--bg-elevated);">
+              <p style="font-size:11px; color:var(--text-secondary);">จำนวน Part</p>
+              <p id="stat-parts-count" class="tabular" style="font-size:18px; font-weight:800; color:var(--ios-blue); margin-top:2px;">0</p>
+            </div>
+            <div class="metric-tile" style="background:var(--bg-elevated);">
+              <p style="font-size:11px; color:var(--text-secondary);">คลัง Tool DB</p>
+              <p id="stat-tools-count" class="tabular" style="font-size:18px; font-weight:800; color:var(--ios-cyan); margin-top:2px;">0</p>
+            </div>
+            <div class="metric-tile" style="background:var(--bg-elevated);">
+              <p style="font-size:11px; color:var(--text-secondary);">พื้นที่ใช้งาน</p>
+              <p id="stat-storage-kb" class="tabular" style="font-size:16px; font-weight:800; color:#FFFFFF; margin-top:3px;">0 KB</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+          <h3 style="font-size:15px; font-weight:700;">สำรองและกู้คืนข้อมูล</h3>
+          <p style="font-size:12px; color:var(--text-secondary);">แนะนำให้ Export เก็บไว้ในแอป ไฟล์ (Files) / iCloud Drive เป็นระยะ</p>
+
+          <button id="btn-export-json" type="button" class="btn btn-primary" style="width:100%; justify-content:flex-start; gap:10px;">
+            <span>💾</span>
+            <span>ส่งออกข้อมูลทั้งหมด (Export JSON)</span>
+          </button>
+
+          <label for="input-import-json" class="btn btn-secondary" style="width:100%; justify-content:flex-start; gap:10px; cursor:pointer;">
+            <span>📥</span>
+            <span>นำเข้าข้อมูลจากไฟล์สำรอง (Import JSON)</span>
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+          <h3 style="font-size:15px; font-weight:700;">ข้อมูลตัวอย่าง (Sample Data)</h3>
+          <p style="font-size:12px; color:var(--text-secondary);">โหลดหรือล้างพาร์ทตัวอย่าง <code>SAMPLE-SHAFT-01</code> และรายการในคลัง Tool</p>
+
+          <button id="btn-reload-demo" type="button" class="btn btn-secondary" style="width:100%; justify-content:flex-start; gap:10px;">
+            <span>✨</span>
+            <span>โหลดข้อมูลตัวอย่าง (Part + Tool Database)</span>
+          </button>
+
+          <button id="btn-clear-demo" type="button" class="btn btn-danger-soft" style="width:100%; justify-content:flex-start; gap:10px;">
+            <span>🧹</span>
+            <span>ล้างเฉพาะข้อมูลตัวอย่าง (Demo)</span>
+          </button>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ==================== BOTTOM TAB BAR ==================== -->
+    <nav class="bottom-nav">
+      <div class="bottom-nav-inner">
+        <button type="button" data-tab="projects" class="nav-btn active">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+          </svg>
+          <span>โปรเจกต์</span>
+        </button>
+
+        <button type="button" data-tab="tooldb" class="nav-btn">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" />
+          </svg>
+          <span>คลัง Tool</span>
+        </button>
+
+        <button type="button" data-tab="backup" class="nav-btn">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
+          </svg>
+          <span>สำรองข้อมูล</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- ==================== FULL-SCREEN PART DETAIL VIEW ==================== -->
+  <div id="part-detail-overlay" class="detail-overlay hidden">
+    <div class="detail-header">
+      <button id="btn-close-detail" type="button" style="min-height:40px; padding:0 4px; display:inline-flex; align-items:center; gap:4px; color:var(--ios-blue); font-size:15px; font-weight:600;">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+        </svg>
+        <span>กลับ</span>
+      </button>
+
+      <span id="detail-header-partno" class="mono truncate" style="font-size:14px; font-weight:800; max-width:130px;"></span>
+
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button id="btn-detail-copy" type="button" class="btn btn-green-soft btn-sm">
+          <span>📋 รายงาน LINE</span>
+        </button>
+        <button id="btn-detail-edit" type="button" class="btn btn-secondary btn-sm">แก้ไข</button>
+        <button id="btn-detail-delete" type="button" aria-label="ลบ Part" class="btn btn-danger-soft btn-sm" style="padding:0 9px;">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <input id="detail-iso-file-input" type="file" accept="image/*" class="hidden" />
+    <div id="detail-scroll-body" class="detail-scroll"></div>
+  </div>
+
+  <!-- ==================== MODAL 1: ADD / EDIT PART SHEET ==================== -->
+  <div id="part-modal" class="modal-root hidden">
+    <div id="part-modal-backdrop" class="modal-backdrop"></div>
+    <div class="sheet-container">
+      <div id="part-modal-panel" class="sheet-panel">
+        <div class="sheet-grabber"></div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+          <h2 id="part-modal-title" style="font-size:17px; font-weight:700;">เพิ่ม Part ขึ้นโมเดลใหม่</h2>
+          <button id="btn-close-part-modal" type="button" aria-label="ปิด" style="width:36px; height:36px; border-radius:9999px; background:var(--bg-elevated); display:flex; align-items:center; justify-content:center;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <form id="part-form" style="display:flex; flex-direction:column; gap:13px;" novalidate>
+          <!-- Isometric Image Picker -->
+          <div class="form-group">
+            <span class="form-label">รูป Isometric View / แบบ 3D (ไม่บังคับ)</span>
+            <label for="inp-part-iso-file" style="border-radius:16px; border:1.5px dashed rgba(10,132,255,0.55); background:rgba(10,132,255,0.08); padding:11px; display:flex; align-items:center; gap:12px; cursor:pointer;">
+              <div id="form-iso-preview-box" style="width:60px; height:60px; border-radius:12px; background:#0D121C; border:1px solid var(--border-strong); overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;"></div>
+              <div style="min-width:0; flex:1;">
+                <p id="form-iso-status-text" style="font-size:13px; font-weight:600;">แตะเพื่อถ่ายรูปหรือเลือกรูป Isometric</p>
+                <p style="font-size:11px; color:var(--text-secondary); margin-top:2px;">ย่อขนาดอัตโนมัติ (สูงสุด 800px) เก็บในเครื่อง iPhone</p>
+              </div>
+              <button id="btn-form-clear-iso" type="button" class="btn btn-danger-soft btn-sm hidden">ลบรูป</button>
+            </label>
+            <input id="inp-part-iso-file" type="file" accept="image/*" class="hidden" />
+          </div>
+
+          <div class="form-group">
+            <label for="inp-part-no" class="form-label">Part Number *</label>
+            <input id="inp-part-no" type="text" maxlength="40" placeholder="เช่น 43210-0K010 หรือ SHAFT-PINION-01" class="input-field mono" style="font-weight:700;" />
+          </div>
+
+          <div class="form-group">
+            <label for="inp-part-name" class="form-label">ชื่อชิ้นงาน (Part Name) *</label>
+            <input id="inp-part-name" type="text" maxlength="60" placeholder="เช่น Drive Shaft Pinion, Bracket RH" class="input-field" />
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="form-group">
+              <label for="inp-model-code" class="form-label">ลูกค้า / รุ่นรถ</label>
+              <input id="inp-model-code" type="text" maxlength="40" placeholder="เช่น Demo Automotive" class="input-field" />
+            </div>
+
+            <div class="form-group">
+              <label for="inp-due-date" class="form-label">กำหนดส่ง PPAP *</label>
+              <input id="inp-due-date" type="date" class="input-field" style="padding:10px;" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="inp-material" class="form-label">วัสดุ / สเปกหลัก (Material & Spec)</label>
+            <input id="inp-material" type="text" maxlength="60" placeholder="เช่น SCM440H Ø32mm • HRC 55-60" class="input-field" />
+          </div>
+
+          <div id="template-choice-group" class="form-group">
+            <span class="form-label">โครงสร้างเริ่มต้น</span>
+            <div class="segmented-2">
+              <button type="button" id="btn-tpl-standard" class="seg-btn active">มาตรฐาน APQP 17 ข้อ + Flow</button>
+              <button type="button" id="btn-tpl-blank" class="seg-btn">รายการเปล่า</button>
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit-part" class="btn btn-primary" style="width:100%; min-height:50px; font-size:16px;">บันทึก Part ใหม่</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: ADD / EDIT MASTER TOOL (TOOL DATABASE) ==================== -->
+  <div id="tooldb-modal" class="modal-root z-55 hidden">
+    <div id="tooldb-modal-backdrop" class="modal-backdrop"></div>
+    <div class="sheet-container">
+      <div id="tooldb-modal-panel" class="sheet-panel">
+        <div class="sheet-grabber"></div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+          <h2 id="tooldb-modal-title" style="font-size:17px; font-weight:700;">เพิ่ม Tool ใหม่เข้าคลัง (Tool Database)</h2>
+          <button id="btn-close-tooldb-modal" type="button" aria-label="ปิด" style="width:36px; height:36px; border-radius:9999px; background:var(--bg-elevated); display:flex; align-items:center; justify-content:center;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <form id="tooldb-form" style="display:flex; flex-direction:column; gap:12px;" novalidate>
+          <div style="display:grid; grid-template-columns:130px 1fr; gap:10px;">
+            <div class="form-group">
+              <label for="inp-tdb-code" class="form-label">Tool Code *</label>
+              <input id="inp-tdb-code" type="text" maxlength="28" placeholder="เช่น CNMG120404" class="input-field mono" style="font-weight:800;" />
+            </div>
+
+            <div class="form-group">
+              <label for="sel-tdb-cat" class="form-label">หมวดหมู่ *</label>
+              <select id="sel-tdb-cat" class="input-field">
+                <option value="cutting_tool">🔪 Cutting Tool / เม็ดมีด</option>
+                <option value="holder_jig">🗜️ Holder / Jig</option>
+                <option value="gauge">📏 Gauge / เครื่องมือวัด</option>
+                <option value="standard">📋 Working Std / เงื่อนไข</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="inp-tdb-desc" class="form-label">Description (คำอธิบายว่าคืออะไร / ใช้ทำอะไร) *</label>
+            <input id="inp-tdb-desc" type="text" maxlength="90" placeholder="เช่น เม็ดมีดกลึงหยาบผิวด้านนอก (Rough OD Turning Insert)" class="input-field" />
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="form-group">
+              <label for="inp-tdb-brand" class="form-label">ยี่ห้อ / เกรด / ขนาด</label>
+              <input id="inp-tdb-brand" type="text" maxlength="50" placeholder="เช่น Sandvik • GC4325 • R0.4" class="input-field" />
+            </div>
+
+            <div class="form-group">
+              <label for="inp-tdb-life" class="form-label">อายุใช้งาน (Std Life)</label>
+              <input id="inp-tdb-life" type="text" maxlength="40" placeholder="เช่น 500 ชิ้น/มุม" class="input-field" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="inp-tdb-params" class="form-label">เงื่อนไขการตัด / หมายเหตุเพิ่มเติม</label>
+            <input id="inp-tdb-params" type="text" maxlength="80" placeholder="เช่น Vc 180 m/min, Feed 0.25 mm/rev, Coolant 10%" class="input-field" />
+          </div>
+
+          <button type="submit" id="btn-submit-tdb" class="btn btn-primary" style="width:100%; min-height:48px; font-size:15px;">
+            บันทึกลงคลัง Tool Database
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: ADD / EDIT OP (FLOW & CAPACITY) ==================== -->
+  <div id="op-modal" class="modal-root z-55 hidden">
+    <div id="op-modal-backdrop" class="modal-backdrop"></div>
+    <div class="sheet-container">
+      <div id="op-modal-panel" class="sheet-panel">
+        <div class="sheet-grabber"></div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+          <h2 id="op-modal-title" style="font-size:17px; font-weight:700;">เพิ่มขั้นตอน Process Flow</h2>
+          <button id="btn-close-op-modal" type="button" aria-label="ปิด" style="width:36px; height:36px; border-radius:9999px; background:var(--bg-elevated); display:flex; align-items:center; justify-content:center;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <form id="op-form" style="display:flex; flex-direction:column; gap:12px;" novalidate>
+          <div class="form-group">
+            <span class="form-label">เลือกขั้นตอนมาตรฐานเร็ว (Quick Chips)</span>
+            <div id="op-quick-chips" class="quick-chips"></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:100px 1fr; gap:10px;">
+            <div class="form-group">
+              <label for="inp-op-no" class="form-label">รหัส OP *</label>
+              <input id="inp-op-no" type="text" maxlength="14" placeholder="OP10" class="input-field mono" style="font-weight:800;" />
+            </div>
+
+            <div class="form-group">
+              <label for="inp-op-name" class="form-label">ชื่อกระบวนการ *</label>
+              <input id="inp-op-name" type="text" maxlength="50" placeholder="เช่น กลึงหยาบ-ละเอียด" class="input-field" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="inp-op-machine" class="form-label">เครื่องจักร / Line / Sub-con</label>
+            <input id="inp-op-machine" type="text" maxlength="60" placeholder="เช่น Citizen Cincom A20" class="input-field" />
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+            <div class="form-group">
+              <label for="inp-op-ct" class="form-label">CT (วิ/ชิ้น)</label>
+              <input id="inp-op-ct" type="text" inputmode="decimal" placeholder="38" class="input-field tabular" style="font-weight:700; padding:10px;" />
+            </div>
+
+            <div class="form-group">
+              <label for="inp-op-hours" class="form-label">ชม./วัน</label>
+              <input id="inp-op-hours" type="text" inputmode="decimal" placeholder="16" class="input-field tabular" style="font-weight:700; padding:10px;" />
+            </div>
+
+            <div class="form-group">
+              <label for="inp-op-eff" class="form-label">OEE (%)</label>
+              <input id="inp-op-eff" type="text" inputmode="decimal" placeholder="85" class="input-field tabular" style="font-weight:700; padding:10px;" />
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:11px; color:var(--text-secondary);">ชั่วโมงทำงาน/วัน:</span>
+            <div style="display:flex; gap:5px;">
+              <button type="button" data-hrs="8" class="hrs-chip quick-chip">8 ชม.</button>
+              <button type="button" data-hrs="16" class="hrs-chip quick-chip">16 ชม.</button>
+              <button type="button" data-hrs="20" class="hrs-chip quick-chip">20 ชม.</button>
+              <button type="button" data-hrs="24" class="hrs-chip quick-chip">24 ชม.</button>
+            </div>
+          </div>
+
+          <!-- Live Calculated Max Cap & Daily Output -->
+          <div style="border-radius:16px; background:linear-gradient(135deg, rgba(48,209,88,0.14), rgba(10,132,255,0.14)); border:1px solid rgba(56,189,248,0.3); padding:12px 14px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+              <p style="font-size:11px; color:var(--text-secondary);">Max Cap (100%)</p>
+              <p id="op-preview-maxcap" class="tabular" style="font-size:18px; font-weight:800; color:var(--ios-cyan); margin-top:2px;">0 ชิ้น/วัน</p>
+              <p style="font-size:10px; color:var(--text-muted);">กำลังผลิตเต็มพิกัด</p>
+            </div>
+
+            <div class="form-group" style="gap:4px;">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <label for="inp-op-output" style="font-size:11px; font-weight:600; color:var(--ios-green);">Output/วัน</label>
+                <button type="button" id="btn-recalc-output" style="font-size:10px; color:var(--ios-cyan); text-decoration:underline;">คำนวณใหม่</button>
+              </div>
+              <input id="inp-op-output" type="text" inputmode="numeric" placeholder="0" class="input-field tabular" style="min-height:38px; padding:6px 10px; font-weight:800; color:var(--ios-green); background:rgba(9,13,22,0.75);" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <span class="form-label">สถานะปัจจุบัน</span>
+            <div class="segmented-3">
+              <button type="button" data-op-status="pending" class="op-status-opt seg-btn active">รอดำเนินการ</button>
+              <button type="button" data-op-status="trial" class="op-status-opt seg-btn">Trial</button>
+              <button type="button" data-op-status="done" class="op-status-opt seg-btn">ผ่านแล้ว ✓</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="inp-op-note" class="form-label">หมายเหตุกระบวนการ (ไม่บังคับ)</label>
+            <input id="inp-op-note" type="text" maxlength="80" placeholder="เช่น เผื่อค่าเจียร +0.15 mm" class="input-field" />
+          </div>
+
+          <button type="submit" id="btn-submit-op" class="btn btn-primary" style="width:100%; min-height:48px; font-size:15px;">บันทึกขั้นตอน OP</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: LINK / ADD TOOL TO PART OP ==================== -->
+  <div id="part-tool-modal" class="modal-root z-55 hidden">
+    <div id="part-tool-modal-backdrop" class="modal-backdrop"></div>
+    <div class="sheet-container">
+      <div id="part-tool-modal-panel" class="sheet-panel">
+        <div class="sheet-grabber"></div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+          <h2 id="part-tool-modal-title" style="font-size:17px; font-weight:700;">ผูก Tool / Standard เข้ากับ OP</h2>
+          <button id="btn-close-part-tool-modal" type="button" aria-label="ปิด" style="width:36px; height:36px; border-radius:9999px; background:var(--bg-elevated); display:flex; align-items:center; justify-content:center;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <form id="part-tool-form" style="display:flex; flex-direction:column; gap:12px;" novalidate>
+          <!-- Quick Pick from Master Tool Database -->
+          <div class="form-group">
+            <span class="form-label">🔍 เลือกด่วนจากคลัง Tool Database (Auto-fill)</span>
+            <input id="inp-pt-db-filter" type="text" placeholder="พิมพ์ค้นหา Code หรือ Description ในคลัง..." class="input-field" style="min-height:40px; padding:8px 12px;" />
+            <div id="pt-db-picker-list" class="db-picker-list"></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 110px; gap:10px;">
+            <div class="form-group">
+              <label for="sel-pt-op" class="form-label">ขั้นตอน (OP) *</label>
+              <select id="sel-pt-op" class="input-field"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="inp-pt-station" class="form-label">T-No / Station</label>
+              <input id="inp-pt-station" type="text" maxlength="16" placeholder="T0101" class="input-field mono" style="font-weight:700;" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:130px 1fr; gap:10px;">
+            <div class="form-group">
+              <label for="inp-pt-code" class="form-label">Tool Code *</label>
+              <input id="inp-pt-code" type="text" maxlength="28" placeholder="CNMG120404" class="input-field mono" style="font-weight:800;" />
+            </div>
+
+            <div class="form-group">
+              <label for="sel-pt-cat" class="form-label">หมวดหมู่</label>
+              <select id="sel-pt-cat" class="input-field">
+                <option value="cutting_tool">🔪 Cutting Tool</option>
+                <option value="holder_jig">🗜️ Holder / Jig</option>
+                <option value="gauge">📏 Gauge / วัด</option>
+                <option value="standard">📋 Working Std</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="inp-pt-desc" class="form-label">Description (คำอธิบาย) *</label>
+            <input id="inp-pt-desc" type="text" maxlength="90" placeholder="เช่น เม็ดมีดกลึงหยาบ OD (Sandvik GC4325)" class="input-field" />
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="form-group">
+              <label for="inp-pt-life" class="form-label">Tool Life / ความถี่เช็ก</label>
+              <input id="inp-pt-life" type="text" maxlength="40" placeholder="เช่น 500 ชิ้น/มุม" class="input-field" />
+            </div>
+
+            <div class="form-group">
+              <label for="inp-pt-note" class="form-label">หมายเหตุหน้างาน</label>
+              <input id="inp-pt-note" type="text" maxlength="60" placeholder="เช่น Vc 180, Offset X-0.02" class="input-field" />
+            </div>
+          </div>
+
+          <!-- Save to Master Tool Database Checkbox -->
+          <label id="lbl-save-to-master-db" style="display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:13px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.28); cursor:pointer;">
+            <input id="chk-save-to-master-db" type="checkbox" checked style="width:19px; height:19px; accent-color:var(--ios-blue);" />
+            <span style="font-size:12.5px; font-weight:600; color:#E2E8F0;">บันทึกรหัสนี้เข้า "คลัง Tool Database" ส่วนกลางด้วย</span>
+          </label>
+
+          <button type="submit" id="btn-submit-pt" class="btn btn-primary" style="width:100%; min-height:48px; font-size:15px;">บันทึก Tool ประจำ OP</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULL-SCREEN ISOMETRIC LIGHTBOX ==================== -->
+  <div id="iso-lightbox" class="lightbox-overlay hidden">
+    <div class="lightbox-top">
+      <div style="min-width:0;">
+        <p id="lightbox-part-no" class="mono truncate" style="font-size:15px; font-weight:800;">PART-NO</p>
+        <p style="font-size:11px; color:var(--text-secondary);">Isometric View — Pinch เพื่อซูมดูรายละเอียด</p>
+      </div>
+      <button id="btn-close-lightbox" type="button" class="btn btn-secondary btn-sm">ปิดเต็มจอ</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-img" src="" alt="Isometric Full View" />
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRMATION DIALOG ==================== -->
+  <div id="confirm-modal" class="dialog-center hidden">
+    <div id="confirm-backdrop" class="modal-backdrop open"></div>
+    <div class="dialog-card">
+      <div style="padding:20px; text-align:center;">
+        <h3 id="confirm-title" style="font-size:16px; font-weight:700; margin-bottom:6px;">ยืนยันการทำรายการ</h3>
+        <p id="confirm-message" style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;">ต้องการดำเนินการต่อหรือไม่?</p>
+      </div>
+      <div class="dialog-actions">
+        <button id="confirm-cancel" type="button" class="dialog-btn" style="color:#CBD5E1;">ยกเลิก</button>
+        <button id="confirm-ok" type="button" class="dialog-btn" style="color:var(--ios-red);">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="toast">
+    <div class="toast-pill">
+      <span id="toast-icon">✓</span>
+      <span id="toast-text">บันทึกเรียบร้อย</span>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC (100% OFFLINE VANILLA JS) ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -----------------------------------------------------------------------
+      // 1. CONSTANTS & ENGINEERING METADATA
+      // -----------------------------------------------------------------------
+      const STORAGE_KEY = 'nm_tracker_master_v4';
+      const LEGACY_KEYS = ['nm_tracker_parts_v3', 'nm_tracker_iso_flow_v2', 'nm_tracker_parts_v1'];
+
+      const THAI_MONTHS_SHORT = [
+        'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+        'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+      ];
+
+      const APQP_PHASES = [
+        {
+          id: 'phase1',
+          code: 'Phase 1',
+          title: 'วิศวกรรมและประเมินความเป็นไปได้ (Engineering)',
+          tasks: [
+            'ทบทวน Drawing & Spec',
+            'Feasibility Review',
+            'คำนวณต้นทุน & Cycle Time',
+            'Process Flow Diagram (PFD)'
+          ]
+        },
+        {
+          id: 'phase2',
+          code: 'Phase 2',
+          title: 'ทูลลิ่งและทดลองผลิต (Tooling & Trial Run)',
+          tasks: [
+            'เตรียม Jig / Fixture / Cutting Tools',
+            'โปรแกรม CNC & Setup เครื่องจักร',
+            'Checking Fixture / Gauge',
+            'รัน Trial Run (T0 / T1)'
+          ]
+        },
+        {
+          id: 'phase3',
+          code: 'Phase 3',
+          title: 'เอกสารคุณภาพ (APQP / PPAP Docs)',
+          tasks: [
+            'PFMEA',
+            'Control Plan (CP)',
+            'Work Instruction (WI)',
+            'MSA (GR&R)',
+            'Cp / Cpk Study',
+            'Dimensional & Material Report'
+          ]
+        },
+        {
+          id: 'phase4',
+          code: 'Phase 4',
+          title: 'แพ็กกิ้งและส่งมอบลูกค้า (Packaging & PSW)',
+          tasks: [
+            'ออกแบบและทดสอบ Packaging',
+            'Run@Rate',
+            'ยืนยัน PSW & ส่งตัวอย่างลูกค้า'
+          ]
+        }
+      ];
+
+      const QUICK_PROCESS_CHIPS = [
+        { name: 'กลึงหยาบ-ละเอียด (CNC Lathe)', machine: 'Citizen Cincom A20', ct: 38 },
+        { name: 'กัดเฟือง/ร่อง (CNC MC)', machine: 'Brother Speedio S500', ct: 45 },
+        { name: 'ชุบแข็ง (Induction Hardening)', machine: 'IH Machine #02', ct: 15 },
+        { name: 'เจียรนัยกลม (Cylindrical Grind)', machine: 'Toyoda GL4A', ct: 30 },
+        { name: 'ยิงเลเซอร์ & FQC', machine: 'Keyence MD-X + Air Gauge', ct: 20 }
+      ];
+
+      const TOOL_CATEGORIES = {
+        cutting_tool: { label: 'Cutting Tool / เม็ดมีด', short: 'Cutting Tool', icon: '🔪', badgeClass: 'badge-blue' },
+        holder_jig:   { label: 'Holder / Jig',            short: 'Holder / Jig', icon: '🗜️', badgeClass: 'badge-purple' },
+        gauge:        { label: 'Gauge / เครื่องมือวัด',   short: 'Gauge',        icon: '📏', badgeClass: 'badge-cyan' },
+        standard:     { label: 'Working Std / เงื่อนไข',  short: 'Working Std',  icon: '📋', badgeClass: 'badge-amber' }
+      };
+
+      const OP_STATUS_CYCLE = ['pending', 'trial', 'done'];
+      const OP_STATUS_META = {
+        pending: { label: 'รอดำเนินการ', dotClass: 'dot-pending', btnClass: 'pending', icon: '○' },
+        trial:   { label: 'Trial',       dotClass: 'dot-trial',   btnClass: 'trial',   icon: '⚡' },
+        done:    { label: 'ผ่านแล้ว ✓',  dotClass: 'dot-done',    btnClass: 'done',    icon: '✓' }
+      };
+
+      // -----------------------------------------------------------------------
+      // 2. CAPACITY & OUTPUT CALCULATION ENGINE
+      // -----------------------------------------------------------------------
+      function calcOpMetrics(op) {
+        const ct = Math.max(0, Number(op.ct) || 0);
+        const workHours = Math.max(0, Number(op.workHours) || 16);
+        const eff = Math.min(100, Math.max(0, Number(op.eff) || 85));
+
+        const maxCap = ct > 0 ? Math.floor((workHours * 3600) / ct) : 0;
+        const autoDailyOutput = ct > 0 ? Math.floor(((workHours * 3600) / ct) * (eff / 100)) : 0;
+        const dailyOutput = (typeof op.dailyOutput === 'number' && op.dailyOutput >= 0)
+          ? Math.floor(op.dailyOutput)
+          : autoDailyOutput;
+
+        return { ct, workHours, eff, maxCap, autoDailyOutput, dailyOutput };
+      }
+
+      function calcLineMetrics(part) {
+        const flow = Array.isArray(part.processFlow) ? part.processFlow : [];
+        if (flow.length === 0) {
+          return { totalCt: 0, bottleneckOpId: null, bottleneckOpNo: '', bottleneckCt: 0, lineDailyOutput: 0 };
+        }
+
+        let totalCt = 0;
+        let bottleneckOp = null;
+        let maxCt = -1;
+        let minOut = Infinity;
+
+        flow.forEach(op => {
+          const m = calcOpMetrics(op);
+          totalCt += m.ct;
+          if (m.ct > 0) {
+            if (m.ct > maxCt || (m.ct === maxCt && m.dailyOutput < minOut)) {
+              maxCt = m.ct;
+              minOut = m.dailyOutput;
+              bottleneckOp = { op, metrics: m };
+            }
+          }
+        });
+
+        return {
+          totalCt: Math.round(totalCt * 10) / 10,
+          bottleneckOpId: bottleneckOp ? bottleneckOp.op.id : null,
+          bottleneckOpNo: bottleneckOp ? bottleneckOp.op.opNo : '',
+          bottleneckCt: bottleneckOp ? bottleneckOp.metrics.ct : 0,
+          lineDailyOutput: bottleneckOp ? bottleneckOp.metrics.dailyOutput : 0
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // 3. SYNTHETIC 3D ISOMETRIC CAD SVG GENERATOR
+      // -----------------------------------------------------------------------
+      function generateSampleIsometricSVGDataURL() {
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+            <defs>
+              <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#131C2E"/>
+                <stop offset="100%" stop-color="#090D16"/>
+              </linearGradient>
+              <linearGradient id="cyl1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0A84FF"/>
+                <stop offset="100%" stop-color="#1E3A8A"/>
+              </linearGradient>
+              <linearGradient id="cyl2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#60A5FA"/>
+                <stop offset="100%" stop-color="#2563EB"/>
+              </linearGradient>
+            </defs>
+            <rect width="640" height="400" fill="url(#bg)"/>
+            <g stroke="#38BDF8" stroke-opacity="0.09" stroke-width="1">
+              <line x1="0" y1="100" x2="640" y2="100"/><line x1="0" y1="200" x2="640" y2="200"/><line x1="0" y1="300" x2="640" y2="300"/>
+              <line x1="160" y1="0" x2="160" y2="400"/><line x1="320" y1="0" x2="320" y2="400"/><line x1="480" y1="0" x2="480" y2="400"/>
+            </g>
+            <g transform="translate(20, 15)">
+              <path d="M140,225 L210,185 A26,44 -30 0,1 236,230 L166,270 A26,44 -30 0,1 140,225 Z" fill="#1E3A8A" stroke="#38BDF8" stroke-width="2"/>
+              <ellipse cx="153" cy="247.5" rx="24" ry="42" transform="rotate(-30 153 247.5)" fill="#172554" stroke="#38BDF8" stroke-width="2"/>
+              <path d="M210,170 L300,118 A40,68 -30 0,1 340,188 L250,240 A40,68 -30 0,1 210,170 Z" fill="url(#cyl1)" stroke="#38BDF8" stroke-width="2.2"/>
+              <ellipse cx="230" cy="205" rx="38" ry="66" transform="rotate(-30 230 205)" fill="#1D4ED8" stroke="#38BDF8" stroke-width="2"/>
+              <path d="M308,128 L405,72 A28,48 -30 0,1 433,121 L336,177 A28,48 -30 0,1 308,128 Z" fill="url(#cyl2)" stroke="#93C5FD" stroke-width="2.2"/>
+              <ellipse cx="322" cy="152.5" rx="26" ry="46" transform="rotate(-30 322 152.5)" fill="#2563EB" stroke="#93C5FD" stroke-width="2"/>
+              <path d="M412,82 L472,47 A18,32 -30 0,1 490,79 L430,114 A18,32 -30 0,1 412,82 Z" fill="#60A5FA" stroke="#FFFFFF" stroke-width="2"/>
+              <ellipse cx="481" cy="63" rx="18" ry="32" transform="rotate(-30 481 63)" fill="#93C5FD" stroke="#FFFFFF" stroke-width="2"/>
+              <ellipse cx="481" cy="63" rx="7" ry="12" transform="rotate(-30 481 63)" fill="#090D16" stroke="#FFFFFF" stroke-width="1.5"/>
+              <line x1="115" y1="269" x2="520" y2="39" stroke="#FF9F0A" stroke-width="1.6" stroke-dasharray="10 5 2 5"/>
+            </g>
+            <text x="24" y="34" fill="#38BDF8" font-family="monospace" font-size="15" font-weight="bold">ISOMETRIC VIEW — 3D CAD MODEL</text>
+            <text x="24" y="55" fill="#94A3B8" font-family="monospace" font-size="12">MATL: SCM440H | HARDNESS: 55-60 HRC | ISO 2768-mK</text>
+            <text x="395" y="185" fill="#FF9F0A" font-family="monospace" font-size="12" font-weight="bold">Ø32.000 h6 (OP40 GRIND)</text>
+            <text x="265" y="295" fill="#30D158" font-family="monospace" font-size="12" font-weight="bold">CASE DEPTH 0.8-1.2mm (OP30)</text>
+          </svg>
+        `.trim();
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. IMAGE COMPRESSION (HTML5 CANVAS -> MAX 800PX JPEG 0.78)
+      // -----------------------------------------------------------------------
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith('image/')) {
+            reject(new Error('กรุณาเลือกไฟล์รูปภาพ'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const MAX_DIM = 800;
+              let w = img.width;
+              let h = img.height;
+              if (w > MAX_DIM || h > MAX_DIM) {
+                if (w >= h) {
+                  h = Math.round((h * MAX_DIM) / w);
+                  w = MAX_DIM;
+                } else {
+                  w = Math.round((w * MAX_DIM) / h);
+                  h = MAX_DIM;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#0D121C';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', 0.78));
+            };
+            img.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพนี้ได้'));
+            img.src = ev.target.result;
+          };
+          reader.onerror = () => reject(new Error('เกิดข้อผิดพลาดในการโหลดรูป'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 5. DATE & FORMATTING HELPERS
+      // -----------------------------------------------------------------------
+      function getTodayMidnight() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      function toISODate(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDaysISO(daysOffset) {
+        const d = getTodayMidnight();
+        d.setDate(d.getDate() + daysOffset);
+        return toISODate(d);
+      }
+
+      function formatThaiDate(isoStr) {
+        if (!isoStr) return 'ไม่ระบุ';
+        const [y, m, d] = isoStr.split('-').map(Number);
+        const beShort = String((y + 543) % 100).padStart(2, '0');
+        return `${d} ${THAI_MONTHS_SHORT[m - 1]} ${beShort}`;
+      }
+
+      function formatTimestampThai(ts) {
+        const d = new Date(ts);
+        const day = d.getDate();
+        const mon = THAI_MONTHS_SHORT[d.getMonth()];
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${day} ${mon} ${hh}:${mm} น.`;
+      }
+
+      function getDaysRemaining(dueISO) {
+        if (!dueISO) return 999;
+        const [y, m, d] = dueISO.split('-').map(Number);
+        const dueUtc = Date.UTC(y, m - 1, d);
+        const today = getTodayMidnight();
+        const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+        return Math.round((dueUtc - todayUtc) / (24 * 60 * 60 * 1000));
+      }
+
+      function formatInt(num) {
+        return Math.round(Number(num) || 0).toLocaleString('th-TH');
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function buildChecklistFromTemplate(useStandard) {
+        if (!useStandard) return [];
+        const items = [];
+        let idx = 1;
+        APQP_PHASES.forEach(ph => {
+          ph.tasks.forEach(label => {
+            items.push({
+              id: `chk_${Date.now()}_${idx++}_${Math.random().toString(36).slice(2, 5)}`,
+              phaseId: ph.id,
+              label,
+              done: false
+            });
+          });
+        });
+        return items;
+      }
+
+      function buildDefaultProcessFlow(useStandard) {
+        if (!useStandard) return [];
+        return [
+          {
+            id: 'op_init_1',
+            opNo: 'OP10',
+            name: 'กลึงหยาบ-ละเอียด (CNC Lathe)',
+            machine: 'Citizen Cincom A20',
+            ct: 38,
+            workHours: 16,
+            eff: 85,
+            dailyOutput: Math.floor((16 * 3600 / 38) * 0.85),
+            status: 'pending',
+            note: ''
+          },
+          {
+            id: 'op_init_2',
+            opNo: 'OP20',
+            name: 'ยิงเลเซอร์ & FQC',
+            machine: 'Keyence MD-X + Air Gauge',
+            ct: 20,
+            workHours: 16,
+            eff: 85,
+            dailyOutput: Math.floor((16 * 3600 / 20) * 0.85),
+            status: 'pending',
+            note: ''
+          }
+        ];
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. PRELOADED SAMPLE DATA (1 PART + 7 MASTER TOOL DATABASE ENTRIES)
+      // -----------------------------------------------------------------------
+      function createSampleToolDatabase() {
+        return [
+          {
+            id: 'tdb_1',
+            isDemo: true,
+            code: 'CNMG120404-MF',
+            category: 'cutting_tool',
+            description: 'เม็ดมีดกลึงหยาบผิวด้านนอก (Rough OD Turning Insert)',
+            brandGrade: 'Sandvik • GC4325 • R0.4',
+            standardLife: '500 ชิ้น/มุม',
+            params: 'Vc 180 m/min, Feed 0.25 mm/rev'
+          },
+          {
+            id: 'tdb_2',
+            isDemo: true,
+            code: 'DNMG150404-PF',
+            category: 'cutting_tool',
+            description: 'เม็ดมีดกลึงเก็บละเอียดคุมผิว Ra ≤ 1.6 µm (Finish OD)',
+            brandGrade: 'Mitsubishi • UE6110 • R0.4',
+            standardLife: '800 ชิ้น/มุม',
+            params: 'Vc 220 m/min, Feed 0.12 mm/rev'
+          },
+          {
+            id: 'tdb_3',
+            isDemo: true,
+            code: 'CB-32.00-GB',
+            category: 'holder_jig',
+            description: 'ชุด Guide Bushing + Collet คาร์ไบด์จับเพลา Ø32.00 mm',
+            brandGrade: 'Schaublin • Ø32.00 mm',
+            standardLife: 'Runout ≤ 0.008 mm',
+            params: 'ตรวจเช็กความสะอาดก่อนขึ้นบาร์ใหม่ทุกครั้ง'
+          },
+          {
+            id: 'tdb_4',
+            isDemo: true,
+            code: 'EM-080-4F',
+            category: 'cutting_tool',
+            description: 'ดอกเอ็นมิลคาร์ไบด์ 4 ฟัน กัดร่องลิ่มและบ่าข้าง (Carbide Endmill)',
+            brandGrade: 'OSG • AE-VMS Ø8.0 mm',
+            standardLife: '1,200 ชิ้น/เล่ม',
+            params: 'S 6,500 rpm, F 850 mm/min, Coolant 10%'
+          },
+          {
+            id: 'tdb_5',
+            isDemo: true,
+            code: 'STD-IH-55HRC',
+            category: 'standard',
+            description: 'เงื่อนไขชุบแข็งผิว Induction Hardening 55–60 HRC (Case Depth 0.8–1.2 mm)',
+            brandGrade: 'IH Machine #02 • 45 kW',
+            standardLife: 'เช็ก Cross-section ทุก Lot',
+            params: 'Heat 3.2s, Quench Polymer 8% (35°C)'
+          },
+          {
+            id: 'tdb_6',
+            isDemo: true,
+            code: 'CBN-405-170',
+            category: 'cutting_tool',
+            description: 'หินเจียรนัยกลม CBN เก็บพิกัดบ่าแบริ่ง Ø32.000 h6',
+            brandGrade: 'Noritake • Ø405x35 Mesh #170',
+            standardLife: 'Dressing ทุก 80 ชิ้น',
+            params: 'คุมค่ากลม Roundness ≤ 0.003 mm'
+          },
+          {
+            id: 'tdb_7',
+            isDemo: true,
+            code: 'AG-32.000H6',
+            category: 'gauge',
+            description: 'Air Gauge Ring วัดขนาดโตนอก Ø32.000 h6 (-0.016 / 0.000)',
+            brandGrade: 'Mahr • 2-Jet Air Ring',
+            standardLife: 'Master Zero ทุก 2 ชม.',
+            params: 'ตรวจสอบ 100% ทุกชิ้นก่อนยิงเลเซอร์และแพ็กกิ้ง'
+          }
+        ];
+      }
+
+      function createSampleParts() {
+        const checklist = buildChecklistFromTemplate(true);
+        checklist.forEach((t, i) => {
+          if (i < 13) t.done = true;
+        });
+
+        return [
+          {
+            id: 'sample_shaft_01',
+            isDemo: true,
+            partNo: 'SAMPLE-SHAFT-01',
+            partName: 'Drive Shaft Pinion',
+            modelCode: 'Demo Automotive',
+            material: 'SCM440H Ø32mm • 55-60 HRC',
+            dueDate: addDaysISO(5),
+            isometricImage: generateSampleIsometricSVGDataURL(),
+            processFlow: [
+              {
+                id: 'op_s1_10',
+                opNo: 'OP10',
+                name: 'กลึงหยาบ-ละเอียด Citizen A20',
+                machine: 'Citizen Cincom A20',
+                ct: 38,
+                workHours: 16,
+                eff: 85,
+                dailyOutput: Math.floor((16 * 3600 / 38) * 0.85), // 1,288
+                status: 'done',
+                note: 'เผื่อค่าเจียรนัยบ่า Ø32 ไว้ +0.15 mm'
+              },
+              {
+                id: 'op_s1_20',
+                opNo: 'OP20',
+                name: 'กัดเฟือง/ร่อง',
+                machine: 'Brother Speedio S500',
+                ct: 45,
+                workHours: 16,
+                eff: 85,
+                dailyOutput: Math.floor((16 * 3600 / 45) * 0.85), // 1,088 (Bottleneck)
+                status: 'trial',
+                note: 'จุด Bottleneck ของไลน์ — ทดลองลดระยะ Approach เพื่อลด CT'
+              },
+              {
+                id: 'op_s1_30',
+                opNo: 'OP30',
+                name: 'ชุบแข็ง Induction Hardening',
+                machine: 'IH Machine #02',
+                ct: 15,
+                workHours: 16,
+                eff: 85,
+                dailyOutput: Math.floor((16 * 3600 / 15) * 0.85), // 3,264
+                status: 'done',
+                note: 'Case Depth 0.8–1.2 mm (55–60 HRC)'
+              },
+              {
+                id: 'op_s1_40',
+                opNo: 'OP40',
+                name: 'เจียรนัยกลม',
+                machine: 'Toyoda GL4A',
+                ct: 30,
+                workHours: 16,
+                eff: 85,
+                dailyOutput: Math.floor((16 * 3600 / 30) * 0.85), // 1,632
+                status: 'pending',
+                note: 'คุมพิกัด Ø32.000 h6 และ Runout ≤ 0.010 mm'
+              },
+              {
+                id: 'op_s1_50',
+                opNo: 'OP50',
+                name: 'ยิงเลเซอร์ & FQC',
+                machine: 'Keyence MD-X + Air Gauge',
+                ct: 20,
+                workHours: 16,
+                eff: 85,
+                dailyOutput: Math.floor((16 * 3600 / 20) * 0.85), // 2,448
+                status: 'pending',
+                note: 'ยิง 2D DataMatrix + วัด OD 100%'
+              }
+            ],
+            tools: [
+              {
+                id: 'pt_s1_1',
+                opNo: 'OP10',
+                station: 'T0101',
+                toolCode: 'CNMG120404-MF',
+                category: 'cutting_tool',
+                description: 'เม็ดมีดกลึงหยาบผิวด้านนอก (Rough OD Turning Insert)',
+                toolLife: '500 ชิ้น/มุม',
+                note: 'Vc 180 m/min, Feed 0.25'
+              },
+              {
+                id: 'pt_s1_2',
+                opNo: 'OP10',
+                station: 'T0202',
+                toolCode: 'DNMG150404-PF',
+                category: 'cutting_tool',
+                description: 'เม็ดมีดกลึงเก็บละเอียดคุมผิว Ra ≤ 1.6 µm (Finish OD)',
+                toolLife: '800 ชิ้น/มุม',
+                note: 'คุมผิวบ่าก่อนชุบแข็ง'
+              },
+              {
+                id: 'pt_s1_3',
+                opNo: 'OP10',
+                station: 'COL-01',
+                toolCode: 'CB-32.00-GB',
+                category: 'holder_jig',
+                description: 'ชุด Guide Bushing + Collet คาร์ไบด์จับเพลา Ø32.00 mm',
+                toolLife: 'Runout ≤ 0.008 mm',
+                note: 'ตั้งแรงหนีบ 3.2 MPa'
+              },
+              {
+                id: 'pt_s1_4',
+                opNo: 'OP20',
+                station: 'T05',
+                toolCode: 'EM-080-4F',
+                category: 'cutting_tool',
+                description: 'ดอกเอ็นมิลคาร์ไบด์ 4 ฟัน กัดร่องลิ่มและบ่าข้าง (Carbide Endmill)',
+                toolLife: '1,200 ชิ้น/เล่ม',
+                note: 'S 6,500 rpm, F 850'
+              },
+              {
+                id: 'pt_s1_5',
+                opNo: 'OP30',
+                station: 'PROG-02',
+                toolCode: 'STD-IH-55HRC',
+                category: 'standard',
+                description: 'เงื่อนไขชุบแข็งผิว Induction Hardening 55–60 HRC (Case Depth 0.8–1.2 mm)',
+                toolLife: 'เช็ก Cross-section ทุก Lot',
+                note: 'Heat 3.2s, Quench 8%'
+              },
+              {
+                id: 'pt_s1_6',
+                opNo: 'OP40',
+                station: 'WHEEL-1',
+                toolCode: 'CBN-405-170',
+                category: 'cutting_tool',
+                description: 'หินเจียรนัยกลม CBN เก็บพิกัดบ่าแบริ่ง Ø32.000 h6',
+                toolLife: 'Dressing ทุก 80 ชิ้น',
+                note: 'Roundness ≤ 0.003 mm'
+              },
+              {
+                id: 'pt_s1_7',
+                opNo: 'OP50',
+                station: 'QC-01',
+                toolCode: 'AG-32.000H6',
+                category: 'gauge',
+                description: 'Air Gauge Ring วัดขนาดโตนอก Ø32.000 h6 (-0.016 / 0.000)',
+                toolLife: 'Master Zero ทุก 2 ชม.',
+                note: 'เช็ก 100% ทุกชิ้นงาน'
+              }
+            ],
+            checklist,
+            notes: [
+              {
+                id: 'note_s1_1',
+                opRef: 'OP20 กัดเฟือง/ร่อง',
+                trialStage: 'T1',
+                severity: 'high',
+                text: 'T1 Run: CT ปัจจุบันอยู่ที่ 45 วินาที (Bottleneck ของไลน์) กำลังปรับลดระยะ Approach ดอกกัดร่องลิ่ม คาดว่าจะลด CT เหลือ 39 วินาทีในรอบ T2',
+                createdAt: Date.now() - 3600 * 1000 * 3
+              }
+            ],
+            createdAt: Date.now() - 86400000 * 3
+          }
+        ];
+      }
+
+      // -----------------------------------------------------------------------
+      // 7. STATE & LOCALSTORAGE PERSISTENCE
+      // -----------------------------------------------------------------------
+      const state = {
+        parts: [],
+        toolDatabase: [],
+        activeMainTab: 'projects', // 'projects' | 'tooldb' | 'backup'
+
+        // Projects Tab
+        projFilter: 'all',
+        projSearch: '',
+
+        // Master Tool DB Tab
+        toolDbCatFilter: 'all',
+        toolDbSearch: '',
+
+        // Part Detail View
+        selectedPartId: null,
+        detailSubTab: 'flow', // 'flow' | 'tools' | 'apqp' | 'log'
+        partToolOpFilter: 'ALL_OPS',
+        collapsedPhases: {},
+
+        // Modals
+        editingPartId: null,
+        formIsoImage: '',
+        useStandardTemplate: true,
+
+        editingMasterToolId: null,
+
+        editingOpId: null,
+        opFormStatus: 'pending',
+        opOutputManuallyEdited: false,
+
+        editingPartToolId: null
+      };
+
+      function normalizePart(p) {
+        return {
+          ...p,
+          processFlow: (Array.isArray(p.processFlow) ? p.processFlow : []).map((s, idx) => ({
+            id: s.id || `op_${Date.now()}_${idx}`,
+            opNo: s.opNo || `OP${(idx + 1) * 10}`,
+            name: s.name || 'กระบวนการ',
+            machine: s.machine || '',
+            ct: Number(s.ct) || 30,
+            workHours: Number(s.workHours) || 16,
+            eff: Number(s.eff) || 85,
+            dailyOutput: typeof s.dailyOutput === 'number' ? s.dailyOutput : Math.floor(((Number(s.workHours) || 16) * 3600 / (Number(s.ct) || 30)) * 0.85),
+            status: s.status === 'in_progress' ? 'trial' : (s.status || 'pending'),
+            note: s.note || ''
+          })),
+          tools: (Array.isArray(p.tools) ? p.tools : []).map((t, idx) => ({
+            id: t.id || `pt_${Date.now()}_${idx}`,
+            opNo: t.opNo || 'OP10',
+            station: t.station || '',
+            toolCode: t.toolCode || '',
+            category: t.category || 'cutting_tool',
+            description: t.description || t.spec || '',
+            toolLife: t.toolLife || t.standardLife || '',
+            note: t.note || ''
+          })),
+          checklist: Array.isArray(p.checklist) ? p.checklist : [],
+          notes: Array.isArray(p.notes) ? p.notes : []
+        };
+      }
+
+      function loadData() {
+        try {
+          let raw = localStorage.getItem(STORAGE_KEY);
+          let migrated = false;
+
+          if (!raw) {
+            for (const k of LEGACY_KEYS) {
+              const old = localStorage.getItem(k);
+              if (old) {
+                raw = old;
+                migrated = true;
+                break;
+              }
+            }
+          }
+
+          if (!raw) {
+            state.parts = createSampleParts();
+            state.toolDatabase = createSampleToolDatabase();
+            saveData();
+            return;
+          }
+
+          const parsed = JSON.parse(raw);
+          state.parts = Array.isArray(parsed.parts) ? parsed.parts.map(normalizePart) : createSampleParts();
+          state.toolDatabase = Array.isArray(parsed.toolDatabase) ? parsed.toolDatabase : createSampleToolDatabase();
+          if (migrated) saveData();
+        } catch (err) {
+          console.error('Load error:', err);
+          state.parts = createSampleParts();
+          state.toolDatabase = createSampleToolDatabase();
+        }
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            version: 4,
+            parts: state.parts,
+            toolDatabase: state.toolDatabase,
+            updatedAt: Date.now()
+          }));
+          return true;
+        } catch (err) {
+          console.error('Save error:', err);
+          showToast('พื้นที่เก็บข้อมูลในเครื่องเต็ม! ลอง Export JSON สำรอง', '⚠️');
+          return false;
+        }
+      }
+
+      function getStorageUsageKB() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || '';
+          return (new Blob([raw]).size / 1024).toFixed(1);
+        } catch (err) {
+          return '0';
+        }
+      }
+
+      function lookupMasterTool(code) {
+        if (!code) return null;
+        const clean = code.trim().toLowerCase();
+        return state.toolDatabase.find(t => t.code.trim().toLowerCase() === clean) || null;
+      }
+
+      function getToolCrossReferences(code) {
+        if (!code) return [];
+        const clean = code.trim().toLowerCase();
+        const refs = [];
+        state.parts.forEach(part => {
+          const matchingOps = (part.tools || [])
+            .filter(t => (t.toolCode || '').trim().toLowerCase() === clean)
+            .map(t => t.opNo);
+          if (matchingOps.length > 0) {
+            const uniqueOps = [...new Set(matchingOps)];
+            refs.push(`${part.partNo} (${uniqueOps.join(', ')})`);
+          }
+        });
+        return refs;
+      }
+
+      // -----------------------------------------------------------------------
+      // 8. PART STATS & TOAST / CONFIRM DIALOG
+      // -----------------------------------------------------------------------
+      function getPartStats(part) {
+        const list = Array.isArray(part.checklist) ? part.checklist : [];
+        const total = list.length;
+        const done = list.filter(t => t.done).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const isReady = total > 0 && done === total;
+        const daysLeft = getDaysRemaining(part.dueDate);
+        const isUrgent = !isReady && daysLeft <= 7;
+        const line = calcLineMetrics(part);
+        return { total, done, pct, isReady, daysLeft, isUrgent, line };
+      }
+
+      function getCountdownBadge(stats, dueDate) {
+        if (stats.isReady) return { text: 'เสร็จ 100%', cls: 'badge-green' };
+        if (!dueDate) return { text: 'ยังไม่ระบุวันส่ง', cls: 'badge-neutral' };
+        if (stats.daysLeft < 0) return { text: `เลยกำหนด ${Math.abs(stats.daysLeft)} วัน`, cls: 'badge-red' };
+        if (stats.daysLeft === 0) return { text: 'ส่งวันนี้!', cls: 'badge-red' };
+        if (stats.daysLeft <= 7) return { text: `เหลือ ${stats.daysLeft} วัน`, cls: 'badge-amber' };
+        return { text: `เหลือ ${stats.daysLeft} วัน`, cls: 'badge-neutral' };
+      }
+
+      let toastTimer = null;
+      function showToast(message, icon = '✓') {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = message;
+        document.getElementById('toast-icon').textContent = icon;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2300);
+      }
+
+      let confirmCallback = null;
+      function openConfirm({ title, message, okText = 'ยืนยัน', isDanger = true, onConfirm }) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        const okBtn = document.getElementById('confirm-ok');
+        okBtn.textContent = okText;
+        okBtn.style.color = isDanger ? 'var(--ios-red)' : 'var(--ios-blue)';
+        confirmCallback = onConfirm;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      function copyTextToClipboard(text, toastMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        if (ok) showToast(toastMsg, '📋');
+      }
+
+      // -----------------------------------------------------------------------
+      // 9. NAVIGATION & MAIN RENDERERS
+      // -----------------------------------------------------------------------
+      function switchMainTab(tab) {
+        state.activeMainTab = tab;
+        ['projects', 'tooldb', 'backup'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+        });
+
+        const titleEl = document.getElementById('main-header-title');
+        const subEl = document.getElementById('main-header-sub');
+        const actionBtn = document.getElementById('btn-header-primary');
+        const actionText = document.getElementById('btn-header-primary-text');
+
+        if (tab === 'projects') {
+          titleEl.innerHTML = '<span>NM Tracker</span><span class="badge badge-cyan" style="font-size:10px; padding:2px 7px;">NEW MODEL</span>';
+          subEl.textContent = 'ติดตามขึ้นโมเดลใหม่ • Flow & Master Tool DB';
+          actionBtn.classList.remove('hidden');
+          actionText.textContent = 'เพิ่ม Part';
+        } else if (tab === 'tooldb') {
+          titleEl.innerHTML = '<span>คลัง Tool</span><span class="badge badge-blue" style="font-size:10px; padding:2px 7px;">DATABASE</span>';
+          subEl.textContent = 'ฐานข้อมูลรหัส Tool, Description และจุดใช้งาน';
+          actionBtn.classList.remove('hidden');
+          actionText.textContent = 'เพิ่ม Tool';
+        } else {
+          titleEl.innerHTML = '<span>สำรองข้อมูล</span><span class="badge badge-green" style="font-size:10px; padding:2px 7px;">OFFLINE</span>';
+          subEl.textContent = 'จัดการไฟล์สำรอง JSON และข้อมูลตัวอย่าง';
+          actionBtn.classList.add('hidden');
+        }
+
+        renderAll();
+      }
+
+      function renderAll() {
+        renderProjectsTab();
+        renderToolDbTab();
+        renderBackupTab();
+        if (state.selectedPartId) {
+          renderPartDetail();
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 10. TAB 1: PROJECTS LIST
+      // -----------------------------------------------------------------------
+      function renderProjectsTab() {
+        let activeCnt = 0;
+        let urgentCnt = 0;
+        let readyCnt = 0;
+        let sumPct = 0;
+
+        const enriched = state.parts.map(p => {
+          const stats = getPartStats(p);
+          if (stats.isReady) readyCnt++;
+          else activeCnt++;
+          if (stats.isUrgent) urgentCnt++;
+          sumPct += stats.pct;
+          return { part: p, stats };
+        });
+
+        const avgPct = state.parts.length > 0 ? Math.round(sumPct / state.parts.length) : 0;
+
+        document.getElementById('kpi-active').textContent = String(activeCnt);
+        document.getElementById('kpi-total-sub').textContent = `ทั้งหมด ${state.parts.length} Part`;
+        document.getElementById('kpi-urgent').textContent = String(urgentCnt);
+        document.getElementById('kpi-avg').textContent = `${avgPct}%`;
+
+        document.getElementById('p-cnt-all').textContent = String(state.parts.length);
+        document.getElementById('p-cnt-active').textContent = String(activeCnt);
+        document.getElementById('p-cnt-urgent').textContent = String(urgentCnt);
+        document.getElementById('p-cnt-ready').textContent = String(readyCnt);
+
+        document.querySelectorAll('.proj-filter-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-pfilter') === state.projFilter);
+        });
+
+        const q = state.projSearch.trim().toLowerCase();
+        document.getElementById('btn-clear-proj-search').classList.toggle('hidden', q.length === 0);
+
+        const filtered = enriched
+          .filter(({ part, stats }) => {
+            if (state.projFilter === 'active' && stats.isReady) return false;
+            if (state.projFilter === 'urgent' && !stats.isUrgent) return false;
+            if (state.projFilter === 'ready' && !stats.isReady) return false;
+            if (q) {
+              const hay = `${part.partNo} ${part.partName} ${part.modelCode} ${part.material}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            if (a.stats.isReady !== b.stats.isReady) return a.stats.isReady ? 1 : -1;
+            return (a.part.dueDate || '9999-12-31').localeCompare(b.part.dueDate || '9999-12-31');
+          });
+
+        const listEl = document.getElementById('projects-list');
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="card" style="padding:36px 20px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px;">
+              <p style="font-size:15px; font-weight:700;">${state.parts.length === 0 ? 'ยังไม่มีโปรเจกต์ขึ้นโมเดลใหม่' : 'ไม่พบ Part ที่ค้นหา'}</p>
+              <p style="font-size:12px; color:var(--text-secondary);">แตะปุ่ม "+ เพิ่ม Part" มุมขวาบนเพื่อเริ่มต้น</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(({ part, stats }) => {
+          const badge = getCountdownBadge(stats, part.dueDate);
+          const barColor = stats.isReady ? 'var(--ios-green)' : (stats.isUrgent ? 'var(--ios-amber)' : 'var(--ios-blue)');
+
+          const thumbHTML = part.isometricImage
+            ? `<img src="${part.isometricImage}" alt="Isometric ${escapeHTML(part.partNo)}" />`
+            : `<svg width="26" height="26" fill="none" stroke="#38BDF8" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg><span style="font-size:8.5px; font-weight:700; color:var(--ios-cyan); margin-top:2px;">3D ISO</span>`;
+
+          const flow = Array.isArray(part.processFlow) ? part.processFlow : [];
+          const dotsHTML = flow.length > 0
+            ? flow.map(s => {
+                const meta = OP_STATUS_META[s.status] || OP_STATUS_META.pending;
+                return `<span class="op-dot-chip"><span class="dot ${meta.dotClass}"></span><span class="mono" style="color:#E2E8F0;">${escapeHTML(s.opNo)}</span></span>`;
+              }).join('')
+            : '<span style="font-size:11px; color:var(--text-muted);">ยังไม่ได้เพิ่ม Process Flow</span>';
+
+          return `
+            <article class="part-card" data-part-id="${escapeHTML(part.id)}">
+              <div class="part-card-top">
+                <div class="iso-thumb">${thumbHTML}</div>
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                    <h2 class="mono truncate" style="font-size:16px; font-weight:800;">${escapeHTML(part.partNo)}</h2>
+                    <span class="badge ${badge.cls} tabular" style="flex-shrink:0;">${badge.text}</span>
+                  </div>
+                  <p class="truncate" style="font-size:13px; color:#E2E8F0; margin-top:2px;">${escapeHTML(part.partName)}</p>
+                  <div style="display:flex; align-items:center; gap:6px; margin-top:5px; flex-wrap:wrap;">
+                    ${part.modelCode ? `<span class="badge badge-blue">${escapeHTML(part.modelCode)}</span>` : ''}
+                    ${stats.line.lineDailyOutput > 0 ? `<span class="badge badge-neutral tabular">Out ${formatInt(stats.line.lineDailyOutput)}/วัน</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Clean OP Status Dot Strip -->
+              <div class="flow-dots-strip">
+                ${dotsHTML}
+              </div>
+
+              <!-- APQP Progress -->
+              <div>
+                <div style="display:flex; align-items:center; justify-content:space-between; font-size:11.5px; margin-bottom:5px;">
+                  <span style="color:var(--text-secondary);">ความพร้อม APQP (${stats.done}/${stats.total})</span>
+                  <span class="tabular" style="font-weight:700; color:${barColor};">${stats.pct}%</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${stats.pct}%; background-color:${barColor};"></div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.part-card').forEach(card => {
+          card.addEventListener('click', () => openPartDetail(card.getAttribute('data-part-id')));
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 11. TAB 2: MASTER TOOL DATABASE
+      // -----------------------------------------------------------------------
+      function renderToolDbTab() {
+        const allTools = state.toolDatabase;
+        document.getElementById('t-cnt-all').textContent = String(allTools.length);
+        document.getElementById('t-cnt-cut').textContent = String(allTools.filter(t => t.category === 'cutting_tool').length);
+        document.getElementById('t-cnt-jig').textContent = String(allTools.filter(t => t.category === 'holder_jig').length);
+        document.getElementById('t-cnt-gauge').textContent = String(allTools.filter(t => t.category === 'gauge').length);
+        document.getElementById('t-cnt-std').textContent = String(allTools.filter(t => t.category === 'standard').length);
+
+        document.querySelectorAll('.tdb-cat-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tcat') === state.toolDbCatFilter);
+        });
+
+        const q = state.toolDbSearch.trim().toLowerCase();
+        document.getElementById('btn-clear-tooldb-search').classList.toggle('hidden', q.length === 0);
+
+        const filtered = allTools.filter(tool => {
+          if (state.toolDbCatFilter !== 'all' && tool.category !== state.toolDbCatFilter) return false;
+          if (q) {
+            const xrefs = getToolCrossReferences(tool.code).join(' ');
+            const hay = `${tool.code} ${tool.description} ${tool.brandGrade} ${tool.params} ${xrefs}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const listEl = document.getElementById('tooldb-list');
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="card" style="padding:36px 20px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px;">
+              <p style="font-size:15px; font-weight:700;">ไม่พบรหัส Tool ในฐานข้อมูล</p>
+              <p style="font-size:12px; color:var(--text-secondary);">แตะปุ่ม "+ เพิ่ม Tool" มุมขวาบนเพื่อบันทึกรหัส Tool และ Description ใหม่</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(tool => {
+          const catMeta = TOOL_CATEGORIES[tool.category] || TOOL_CATEGORIES.cutting_tool;
+          const xrefs = getToolCrossReferences(tool.code);
+
+          return `
+            <article class="tool-db-card">
+              <!-- Top Row: Tool Code + Copy Button + Category Badge -->
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <button type="button" data-copy-code="${escapeHTML(tool.code)}" class="tool-code-pill mono" title="แตะเพื่อคัดลอกรหัส">
+                    <span>${escapeHTML(tool.code)}</span>
+                    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
+                    </svg>
+                  </button>
+                  <span class="badge ${catMeta.badgeClass}">${catMeta.icon} ${catMeta.short}</span>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:4px;">
+                  <button type="button" data-edit-tdb="${escapeHTML(tool.id)}" class="btn btn-secondary btn-sm" style="min-height:30px; padding:0 10px; font-size:11.5px;">แก้ไข</button>
+                  <button type="button" data-del-tdb="${escapeHTML(tool.id)}" class="btn btn-danger-soft btn-sm" style="min-height:30px; padding:0 9px; font-size:11.5px;">ลบ</button>
+                </div>
+              </div>
+
+              <!-- Middle: Clear Description -->
+              <p style="font-size:14.5px; font-weight:700; color:#FFFFFF; line-height:1.4;">${escapeHTML(tool.description)}</p>
+
+              <!-- Spec & Standard Life Grid -->
+              <div class="tool-spec-grid">
+                <div style="min-width:0;">
+                  <span style="font-size:10px; color:var(--text-secondary); display:block;">ยี่ห้อ / เกรด / ขนาด</span>
+                  <span class="truncate" style="font-weight:600; color:#E2E8F0; display:block; margin-top:1px;">${escapeHTML(tool.brandGrade || '—')}</span>
+                </div>
+                <div style="min-width:0;">
+                  <span style="font-size:10px; color:var(--text-secondary); display:block;">Std Life / การตรวจเช็ก</span>
+                  <span class="truncate" style="font-weight:600; color:var(--ios-green); display:block; margin-top:1px;">${escapeHTML(tool.standardLife || '—')}</span>
+                </div>
+                ${tool.params ? `
+                  <div style="grid-column:1 / -1; padding-top:4px; border-top:1px solid rgba(148,163,184,0.08); color:var(--text-secondary);">
+                    ⚙️ ${escapeHTML(tool.params)}
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Automatic Cross-Reference: Used in Parts & OPs -->
+              <div class="xref-row">
+                <span style="color:var(--text-secondary); font-weight:600;">ใช้งานใน:</span>
+                ${xrefs.length > 0
+                  ? xrefs.map(x => `<span class="xref-chip mono">${escapeHTML(x)}</span>`).join('')
+                  : '<span style="color:var(--text-muted);">ยังไม่ถูกผูกกับ Part ใด</span>'}
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-copy-code]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const code = btn.getAttribute('data-copy-code');
+            copyTextToClipboard(code, `คัดลอกรหัส ${code} แล้ว`);
+          });
+        });
+
+        listEl.querySelectorAll('[data-edit-tdb]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = state.toolDatabase.find(t => t.id === btn.getAttribute('data-edit-tdb'));
+            if (item) openMasterToolModalForEdit(item);
+          });
+        });
+
+        listEl.querySelectorAll('[data-del-tdb]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = state.toolDatabase.find(t => t.id === btn.getAttribute('data-del-tdb'));
+            if (!item) return;
+            openConfirm({
+              title: `ลบ ${item.code} ออกจากคลัง?`,
+              message: 'ข้อมูลในคลัง Tool Database จะถูกลบ (รายการที่ผูกไว้ในแต่ละ Part จะยังคงอยู่)',
+              okText: 'ลบ Tool',
+              isDanger: true,
+              onConfirm: () => {
+                state.toolDatabase = state.toolDatabase.filter(t => t.id !== item.id);
+                saveData();
+                renderAll();
+                showToast(`ลบ ${item.code} แล้ว`, '🗑️');
+              }
+            });
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 12. TAB 3: BACKUP & DATA
+      // -----------------------------------------------------------------------
+      function renderBackupTab() {
+        document.getElementById('stat-parts-count').textContent = String(state.parts.length);
+        document.getElementById('stat-tools-count').textContent = String(state.toolDatabase.length);
+        document.getElementById('stat-storage-kb').textContent = `${getStorageUsageKB()} KB`;
+      }
+
+      // -----------------------------------------------------------------------
+      // 13. FULL-SCREEN PART DETAIL VIEW (CLEAN DRILL-DOWN)
+      // -----------------------------------------------------------------------
+      function openPartDetail(partId) {
+        state.selectedPartId = partId;
+        state.detailSubTab = 'flow';
+        state.partToolOpFilter = 'ALL_OPS';
+        const overlay = document.getElementById('part-detail-overlay');
+        overlay.classList.remove('hidden');
+        renderPartDetail();
+        requestAnimationFrame(() => overlay.classList.add('open'));
+      }
+
+      function closePartDetail() {
+        const overlay = document.getElementById('part-detail-overlay');
+        overlay.classList.remove('open');
+        setTimeout(() => {
+          overlay.classList.add('hidden');
+          state.selectedPartId = null;
+          renderAll();
+        }, 260);
+      }
+
+      function renderPartDetail() {
+        const part = state.parts.find(p => p.id === state.selectedPartId);
+        if (!part) {
+          closePartDetail();
+          return;
+        }
+
+        document.getElementById('detail-header-partno').textContent = part.partNo;
+
+        const stats = getPartStats(part);
+        const badge = getCountdownBadge(stats, part.dueDate);
+        const barColor = stats.isReady ? 'var(--ios-green)' : (stats.isUrgent ? 'var(--ios-amber)' : 'var(--ios-blue)');
+
+        const isoHTML = part.isometricImage
+          ? `
+            <img id="detail-iso-img" src="${part.isometricImage}" alt="Isometric ${escapeHTML(part.partNo)}" />
+            <button id="btn-detail-change-iso" type="button" class="hero-cam-btn" aria-label="เปลี่ยนรูป Isometric">📷</button>
+          `
+          : `
+            <div id="btn-detail-upload-iso" style="text-align:center; padding:8px; cursor:pointer;">
+              <svg width="28" height="28" fill="none" stroke="#38BDF8" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>
+              <p style="font-size:10px; font-weight:700; color:var(--ios-cyan); margin-top:3px;">+ รูป 3D ISO</p>
+            </div>
+          `;
+
+        const flowCount = (part.processFlow || []).length;
+        const toolsCount = (part.tools || []).length;
+        const logCount = (part.notes || []).length;
+
+        let subBody = '';
+        if (state.detailSubTab === 'flow') {
+          subBody = renderDetailFlowTab(part, stats);
+        } else if (state.detailSubTab === 'tools') {
+          subBody = renderDetailPartToolsTab(part);
+        } else if (state.detailSubTab === 'apqp') {
+          subBody = renderDetailApqpTab(part);
+        } else {
+          subBody = renderDetailLogTab(part);
+        }
+
+        const scrollBody = document.getElementById('detail-scroll-body');
+        scrollBody.innerHTML = `
+          <!-- Clean Side-by-Side Hero Summary Card -->
+          <div class="hero-card">
+            <div class="hero-top">
+              <div class="hero-iso-box">${isoHTML}</div>
+
+              <div style="min-width:0; flex:1;">
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">
+                  <h2 class="mono" style="font-size:17.5px; font-weight:800; word-break:break-all;">${escapeHTML(part.partNo)}</h2>
+                  <span class="badge ${badge.cls} tabular" style="flex-shrink:0;">${badge.text}</span>
+                </div>
+                <p style="font-size:13.5px; color:#E2E8F0; margin-top:2px;">${escapeHTML(part.partName)}</p>
+
+                <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;">
+                  ${part.modelCode ? `<span class="badge badge-blue">${escapeHTML(part.modelCode)}</span>` : ''}
+                  <span class="badge badge-neutral tabular">ส่ง ${formatThaiDate(part.dueDate)}</span>
+                </div>
+                ${part.material ? `<p class="truncate" style="font-size:11px; color:var(--text-secondary); margin-top:5px;">📐 ${escapeHTML(part.material)}</p>` : ''}
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:4px;">
+                <span style="color:var(--text-secondary);">ความพร้อม APQP / PPAP (${stats.done}/${stats.total})</span>
+                <span class="tabular" style="font-weight:700; color:${barColor};">${stats.pct}%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${stats.pct}%; background-color:${barColor};"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-Tab Segmented Control -->
+          <div class="subtab-bar">
+            <button type="button" data-subtab="flow" class="detail-subtab-btn subtab-btn ${state.detailSubTab === 'flow' ? 'active' : ''}">
+              <span>Flow & Cap</span>
+              <span class="tabular" style="font-size:10px; opacity:0.85;">(${flowCount})</span>
+            </button>
+            <button type="button" data-subtab="tools" class="detail-subtab-btn subtab-btn ${state.detailSubTab === 'tools' ? 'active' : ''}">
+              <span>Tool & Std</span>
+              <span class="tabular" style="font-size:10px; opacity:0.85;">(${toolsCount})</span>
+            </button>
+            <button type="button" data-subtab="apqp" class="detail-subtab-btn subtab-btn ${state.detailSubTab === 'apqp' ? 'active' : ''}">
+              <span>APQP</span>
+              <span class="tabular" style="font-size:10px; opacity:0.85;">(${stats.pct}%)</span>
+            </button>
+            <button type="button" data-subtab="log" class="detail-subtab-btn subtab-btn ${state.detailSubTab === 'log' ? 'active' : ''}">
+              <span>หน้างาน</span>
+              <span class="tabular" style="font-size:10px; opacity:0.85;">(${logCount})</span>
+            </button>
+          </div>
+
+          <!-- Sub-Tab Body -->
+          <div class="view-stack">${subBody}</div>
+        `;
+
+        // Isometric Handlers
+        const imgEl = document.getElementById('detail-iso-img');
+        const changeBtn = document.getElementById('btn-detail-change-iso');
+        const uploadBtn = document.getElementById('btn-detail-upload-iso');
+        const fileInput = document.getElementById('detail-iso-file-input');
+
+        if (imgEl) imgEl.addEventListener('click', () => openLightbox(part));
+        if (changeBtn) changeBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+        if (uploadBtn) uploadBtn.addEventListener('click', () => fileInput.click());
+
+        // Sub-tab Handlers
+        scrollBody.querySelectorAll('.detail-subtab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.detailSubTab = btn.getAttribute('data-subtab');
+            renderPartDetail();
+          });
+        });
+
+        if (state.detailSubTab === 'flow') bindDetailFlowEvents(part, scrollBody);
+        else if (state.detailSubTab === 'tools') bindDetailPartToolsEvents(part, scrollBody);
+        else if (state.detailSubTab === 'apqp') bindDetailApqpEvents(part, scrollBody);
+        else bindDetailLogEvents(part);
+      }
+
+      // -----------------------------------------------------------------------
+      // 14. DETAIL SUB-TAB 1: FLOW & CAPACITY
+      // -----------------------------------------------------------------------
+      function renderDetailFlowTab(part, stats) {
+        const flow = Array.isArray(part.processFlow) ? part.processFlow : [];
+        const tools = Array.isArray(part.tools) ? part.tools : [];
+        const line = stats.line;
+
+        const stripHTML = `
+          <div class="line-cap-strip">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div>
+                <h3 style="font-size:14px; font-weight:700;">กำลังการผลิตทั้งไลน์ (Line Capacity)</h3>
+                <p style="font-size:11px; color:var(--text-secondary);">แตะป้ายสถานะแต่ละ OP เพื่ออัปเดตความคืบหน้า</p>
+              </div>
+              <button id="btn-open-add-op" type="button" class="btn btn-primary btn-sm">+ เพิ่ม OP</button>
+            </div>
+
+            <div class="metric-3-grid">
+              <div class="metric-tile">
+                <p style="font-size:10px; color:var(--text-secondary);">Total CT</p>
+                <p class="tabular" style="font-size:15.5px; font-weight:800; margin-top:2px;">${line.totalCt} <span style="font-size:11px; font-weight:500;">วิ</span></p>
+              </div>
+              <div class="metric-tile" style="${line.bottleneckOpNo ? 'border-color:rgba(255,159,10,0.45);' : ''}">
+                <p style="font-size:10px; color:var(--ios-amber);">⚠️ Bottleneck</p>
+                <p class="mono truncate" style="font-size:14.5px; font-weight:800; color:var(--ios-amber); margin-top:2px;">${line.bottleneckOpNo || '—'}</p>
+              </div>
+              <div class="metric-tile" style="border-color:rgba(48,209,88,0.35);">
+                <p style="font-size:10px; color:var(--ios-green);">Line Output/วัน</p>
+                <p class="tabular truncate" style="font-size:15.5px; font-weight:800; color:var(--ios-green); margin-top:2px;">${formatInt(line.lineDailyOutput)}</p>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (flow.length === 0) {
+          return `${stripHTML}<div class="card" style="text-align:center; padding:26px 16px; color:var(--text-secondary); font-size:12.5px;">ยังไม่มีขั้นตอน Process Flow กดปุ่ม "+ เพิ่ม OP" ด้านบน</div>`;
+        }
+
+        const cardsHTML = flow.map((op, idx) => {
+          const m = calcOpMetrics(op);
+          const meta = OP_STATUS_META[op.status] || OP_STATUS_META.pending;
+          const isBn = op.id === line.bottleneckOpId;
+          const opTools = tools.filter(t => t.opNo === op.opNo);
+
+          const toolTagsHTML = opTools.length > 0
+            ? opTools.map(t => {
+                const dbEntry = lookupMasterTool(t.toolCode);
+                const desc = dbEntry ? dbEntry.description : t.description;
+                return `
+                  <span class="op-tool-tag">
+                    <span class="mono" style="color:var(--ios-cyan); font-weight:700;">${escapeHTML(t.toolCode)}</span>
+                    <span class="truncate" style="color:#CBD5E1;">${escapeHTML(desc)}</span>
+                  </span>
+                `;
+              }).join('')
+            : '<span style="font-size:11px; color:var(--text-muted);">ยังไม่ผูก Tool ใน OP นี้</span>';
+
+          const arrow = idx < flow.length - 1
+            ? `<div class="flow-arrow-line"><svg width="16" height="20" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v14m0 0l-5-5m5 5l5-5" /></svg></div>`
+            : '';
+
+          return `
+            <div class="op-card ${isBn ? 'bottleneck' : ''}">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span class="op-badge mono">${escapeHTML(op.opNo)}</span>
+                    ${isBn ? '<span class="badge badge-amber" style="font-size:10px; padding:2px 7px;">⚠️ Bottleneck</span>' : ''}
+                  </div>
+                  <h4 style="font-size:14.5px; font-weight:700; margin-top:4px;">${escapeHTML(op.name)}</h4>
+                  ${op.machine ? `<p style="font-size:11.5px; color:var(--text-secondary); margin-top:1px;">⚙️ ${escapeHTML(op.machine)}</p>` : ''}
+                </div>
+
+                <button type="button" data-cycle-op="${escapeHTML(op.id)}" class="status-pill-btn ${meta.btnClass}" style="flex-shrink:0;">
+                  <span>${meta.icon}</span>
+                  <span>${meta.label}</span>
+                </button>
+              </div>
+
+              <!-- 3-Column Metrics: CT | Max Cap | Output/วัน -->
+              <div class="metric-3-grid">
+                <div class="metric-tile" style="background:var(--bg-elevated);">
+                  <p style="font-size:10px; color:var(--text-secondary);">CT (วิ)</p>
+                  <p class="tabular" style="font-size:14.5px; font-weight:800; color:${isBn ? 'var(--ios-amber)' : '#FFFFFF'}; margin-top:1px;">${m.ct}s</p>
+                </div>
+                <div class="metric-tile" style="background:var(--bg-elevated);">
+                  <p style="font-size:10px; color:var(--text-secondary);">Max Cap</p>
+                  <p class="tabular truncate" style="font-size:14.5px; font-weight:800; color:var(--ios-cyan); margin-top:1px;">${formatInt(m.maxCap)}</p>
+                </div>
+                <div class="metric-tile" style="background:var(--bg-elevated);">
+                  <p style="font-size:10px; color:var(--ios-green);">Output/วัน</p>
+                  <p class="tabular truncate" style="font-size:14.5px; font-weight:800; color:var(--ios-green); margin-top:1px;">${formatInt(m.dailyOutput)}</p>
+                </div>
+              </div>
+
+              <!-- Linked Tools Preview -->
+              <div style="display:flex; flex-direction:column; gap:5px;">
+                ${toolTagsHTML}
+              </div>
+
+              <!-- Clean Action Row -->
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.09);">
+                <button type="button" data-link-tool-op="${escapeHTML(op.opNo)}" class="btn btn-secondary btn-sm" style="min-height:32px; font-size:11.5px; color:var(--ios-cyan);">
+                  + ผูก Tool
+                </button>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" data-edit-op="${escapeHTML(op.id)}" class="btn btn-secondary btn-sm" style="min-height:32px; font-size:11.5px;">แก้ไข OP</button>
+                  <button type="button" data-del-op="${escapeHTML(op.id)}" class="btn btn-danger-soft btn-sm" style="min-height:32px; font-size:11.5px;">ลบ</button>
+                </div>
+              </div>
+            </div>
+            ${arrow}
+          `;
+        }).join('');
+
+        return `${stripHTML}<div style="display:flex; flex-direction:column;">${cardsHTML}</div>`;
+      }
+
+      function bindDetailFlowEvents(part, container) {
+        document.getElementById('btn-open-add-op').addEventListener('click', () => openOpModalForAdd(part));
+
+        container.querySelectorAll('[data-cycle-op]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const op = part.processFlow.find(s => s.id === btn.getAttribute('data-cycle-op'));
+            if (!op) return;
+            const next = OP_STATUS_CYCLE[(OP_STATUS_CYCLE.indexOf(op.status) + 1) % OP_STATUS_CYCLE.length];
+            op.status = next;
+            saveData();
+            renderPartDetail();
+            showToast(`${op.opNo}: ${OP_STATUS_META[next].label}`, OP_STATUS_META[next].icon);
+          });
+        });
+
+        container.querySelectorAll('[data-link-tool-op]').forEach(btn => {
+          btn.addEventListener('click', () => openPartToolModalForAdd(part, btn.getAttribute('data-link-tool-op')));
+        });
+
+        container.querySelectorAll('[data-edit-op]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const op = part.processFlow.find(s => s.id === btn.getAttribute('data-edit-op'));
+            if (op) openOpModalForEdit(op);
+          });
+        });
+
+        container.querySelectorAll('[data-del-op]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const opId = btn.getAttribute('data-del-op');
+            part.processFlow = part.processFlow.filter(s => s.id !== opId);
+            saveData();
+            renderPartDetail();
+            showToast('ลบขั้นตอน OP แล้ว', '🗑️');
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 15. DETAIL SUB-TAB 2: TOOL & STD FOR THIS PART (LINKED TO TOOL DB)
+      // -----------------------------------------------------------------------
+      function renderDetailPartToolsTab(part) {
+        const flow = Array.isArray(part.processFlow) ? part.processFlow : [];
+        const tools = Array.isArray(part.tools) ? part.tools : [];
+
+        const filterPills = [
+          { key: 'ALL_OPS', label: `ทั้งหมด (${tools.length})` },
+          ...flow.map(s => ({
+            key: s.opNo,
+            label: `${s.opNo} (${tools.filter(t => t.opNo === s.opNo).length})`
+          }))
+        ];
+
+        const filtered = state.partToolOpFilter === 'ALL_OPS'
+          ? tools
+          : tools.filter(t => t.opNo === state.partToolOpFilter);
+
+        const listHTML = filtered.length > 0
+          ? filtered.map(t => {
+              const dbEntry = lookupMasterTool(t.toolCode);
+              const catMeta = TOOL_CATEGORIES[dbEntry ? dbEntry.category : t.category] || TOOL_CATEGORIES.cutting_tool;
+              const liveDescription = dbEntry ? dbEntry.description : t.description;
+              const liveLife = t.toolLife || (dbEntry ? dbEntry.standardLife : '');
+
+              return `
+                <div class="card" style="padding:14px; display:flex; flex-direction:column; gap:8px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                      <span class="op-badge mono" style="font-size:11px;">${escapeHTML(t.opNo)}</span>
+                      ${t.station ? `<span class="badge badge-neutral mono">${escapeHTML(t.station)}</span>` : ''}
+                      <span class="tool-code-pill mono" style="padding:2.5px 8px; font-size:12px;">${escapeHTML(t.toolCode)}</span>
+                    </div>
+
+                    <div style="display:flex; gap:5px;">
+                      <button type="button" data-edit-pt="${escapeHTML(t.id)}" class="btn btn-secondary btn-sm" style="min-height:30px; padding:0 9px; font-size:11.5px;">แก้ไข</button>
+                      <button type="button" data-del-pt="${escapeHTML(t.id)}" class="btn btn-danger-soft btn-sm" style="min-height:30px; padding:0 8px; font-size:11.5px;">ลบ</button>
+                    </div>
+                  </div>
+
+                  <p style="font-size:14px; font-weight:700; color:#FFFFFF; line-height:1.4;">${escapeHTML(liveDescription)}</p>
+
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.5px; color:var(--text-secondary);">
+                    <span class="badge ${catMeta.badgeClass}" style="font-size:10px; padding:2px 7px;">${catMeta.icon} ${catMeta.short}</span>
+                    ${dbEntry && dbEntry.brandGrade ? `<span>🏷️ ${escapeHTML(dbEntry.brandGrade)}</span>` : ''}
+                    ${liveLife ? `<span style="color:var(--ios-green);">⏱️ ${escapeHTML(liveLife)}</span>` : ''}
+                  </div>
+
+                  ${t.note ? `<p style="font-size:11.5px; color:#CBD5E1; background:var(--bg-elevated); padding:6px 10px; border-radius:9px;">📌 ${escapeHTML(t.note)}</p>` : ''}
+                </div>
+              `;
+            }).join('')
+          : `<div class="card" style="text-align:center; padding:28px 16px; color:var(--text-secondary); font-size:12.5px;">ยังไม่มีรายการ Tool ในตัวกรองนี้ กดปุ่ม "+ เพิ่ม Tool ใน OP" ด้านบน</div>`;
+
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div>
+              <h3 style="font-size:15px; font-weight:700;">Tool & Standard ประจำ Part</h3>
+              <p style="font-size:11.5px; color:var(--text-secondary);">ดึงคำอธิบาย Description อัตโนมัติจากคลัง Tool Database</p>
+            </div>
+            <button id="btn-open-add-pt" type="button" class="btn btn-primary btn-sm">+ เพิ่ม Tool ใน OP</button>
+          </div>
+
+          <div class="filter-row">
+            ${filterPills.map(p => `
+              <button type="button" data-pt-op-filter="${escapeHTML(p.key)}" class="pt-op-filter-btn filter-pill ${state.partToolOpFilter === p.key ? 'active' : ''}">
+                ${escapeHTML(p.label)}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="view-stack">${listHTML}</div>
+        `;
+      }
+
+      function bindDetailPartToolsEvents(part, container) {
+        document.getElementById('btn-open-add-pt').addEventListener('click', () => {
+          const presetOp = state.partToolOpFilter !== 'ALL_OPS' ? state.partToolOpFilter : '';
+          openPartToolModalForAdd(part, presetOp);
+        });
+
+        container.querySelectorAll('.pt-op-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.partToolOpFilter = btn.getAttribute('data-pt-op-filter');
+            renderPartDetail();
+          });
+        });
+
+        container.querySelectorAll('[data-edit-pt]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pt = part.tools.find(t => t.id === btn.getAttribute('data-edit-pt'));
+            if (pt) openPartToolModalForEdit(part, pt);
+          });
+        });
+
+        container.querySelectorAll('[data-del-pt]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ptId = btn.getAttribute('data-del-pt');
+            part.tools = part.tools.filter(t => t.id !== ptId);
+            saveData();
+            renderPartDetail();
+            showToast('ลบรายการ Tool ออกจาก OP แล้ว', '🗑️');
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 16. DETAIL SUB-TAB 3: APQP / PPAP CHECKLIST
+      // -----------------------------------------------------------------------
+      function renderDetailApqpTab(part) {
+        return APQP_PHASES.map(ph => {
+          const tasks = (part.checklist || []).filter(t => t.phaseId === ph.id);
+          const doneCnt = tasks.filter(t => t.done).length;
+          const isCollapsed = Boolean(state.collapsedPhases[ph.id]);
+          const isComplete = tasks.length > 0 && doneCnt === tasks.length;
+
+          const rowsHTML = tasks.map(task => `
+            <div class="task-row">
+              <div data-toggle-task="${escapeHTML(task.id)}" style="display:flex; align-items:center; gap:11px; flex:1; min-width:0; cursor:pointer;">
+                <div class="check-box ${task.done ? 'checked' : ''}">
+                  ${task.done ? '<svg width="13" height="13" fill="none" stroke="#090D16" stroke-width="3.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+                </div>
+                <span style="font-size:13.5px; color:${task.done ? 'var(--text-muted)' : '#F8FAFC'}; text-decoration:${task.done ? 'line-through' : 'none'}; word-break:break-word;">
+                  ${escapeHTML(task.label)}
+                </span>
+              </div>
+              <button type="button" data-del-task="${escapeHTML(task.id)}" aria-label="ลบ" style="width:32px; height:32px; color:var(--text-muted); display:flex; align-items:center; justify-content:center;">
+                <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+          `).join('');
+
+          return `
+            <div class="phase-card">
+              <button type="button" class="phase-btn" data-toggle-phase="${ph.id}">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <span class="badge ${isComplete ? 'badge-green' : 'badge-blue'}" style="font-size:10px; padding:2px 7px;">${ph.code}</span>
+                    <span class="tabular" style="font-size:12px; font-weight:700; color:${isComplete ? 'var(--ios-green)' : 'var(--text-secondary)'};">${doneCnt}/${tasks.length}</span>
+                  </div>
+                  <p style="font-size:13.5px; font-weight:700; margin-top:4px;">${escapeHTML(ph.title)}</p>
+                </div>
+                <svg width="18" height="18" fill="none" stroke="#94A3B8" stroke-width="2.2" viewBox="0 0 24 24" style="transform:rotate(${isCollapsed ? '-90deg' : '0deg'}); transition:transform 0.2s ease;">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                </svg>
+              </button>
+
+              <div class="phase-body ${isCollapsed ? 'hidden' : ''}">
+                ${rowsHTML}
+                <div style="display:flex; gap:8px; margin-top:8px; padding-top:8px; border-top:1px dashed rgba(148,163,184,0.16);">
+                  <input type="text" data-new-task-input="${ph.id}" placeholder="+ เพิ่มรายการใน ${ph.code}..." class="input-field" style="min-height:40px; padding:8px 12px; border-radius:11px;" />
+                  <button type="button" data-add-task-btn="${ph.id}" class="btn btn-primary btn-sm" style="min-height:40px;">เพิ่ม</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function bindDetailApqpEvents(part, container) {
+        container.querySelectorAll('[data-toggle-task]').forEach(el => {
+          el.addEventListener('click', () => {
+            const task = part.checklist.find(t => t.id === el.getAttribute('data-toggle-task'));
+            if (task) {
+              task.done = !task.done;
+              saveData();
+              renderPartDetail();
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-del-task]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-task');
+            part.checklist = part.checklist.filter(t => t.id !== id);
+            saveData();
+            renderPartDetail();
+          });
+        });
+
+        container.querySelectorAll('[data-toggle-phase]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const phId = btn.getAttribute('data-toggle-phase');
+            state.collapsedPhases[phId] = !state.collapsedPhases[phId];
+            renderPartDetail();
+          });
+        });
+
+        container.querySelectorAll('[data-add-task-btn]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const phId = btn.getAttribute('data-add-task-btn');
+            const input = container.querySelector(`[data-new-task-input="${phId}"]`);
+            const label = input ? input.value.trim() : '';
+            if (!label) return;
+            part.checklist.push({
+              id: `chk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              phaseId: phId,
+              label,
+              done: false
+            });
+            saveData();
+            renderPartDetail();
+            showToast('เพิ่มรายการ APQP แล้ว', '✓');
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 17. DETAIL SUB-TAB 4: SHOPFLOOR LOG (T0 / T1 / T2 / MASS PRO)
+      // -----------------------------------------------------------------------
+      function renderDetailLogTab(part) {
+        const flow = Array.isArray(part.processFlow) ? part.processFlow : [];
+        const opOptions = [
+          '<option value="">-- เลือกขั้นตอน OP (ไม่บังคับ) --</option>',
+          ...flow.map(s => `<option value="${escapeHTML(`${s.opNo} ${s.name}`)}">${escapeHTML(`${s.opNo} • ${s.name}`)}</option>`)
+        ].join('');
+
+        const notes = Array.isArray(part.notes) ? part.notes : [];
+        const notesHTML = notes.length > 0
+          ? notes.map(n => {
+              const sevBadge = n.severity === 'high'
+                ? '<span class="badge badge-red" style="font-size:10px; padding:2px 7px;">ด่วน / กระทบสเปก</span>'
+                : '<span class="badge badge-amber" style="font-size:10px; padding:2px 7px;">ติดตามผล</span>';
+
+              return `
+                <div class="card" style="padding:13px 14px; display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+                  <div style="min-width:0; flex:1;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:5px;">
+                      <span class="badge badge-blue" style="font-size:10px; padding:2px 7px;">${escapeHTML(n.trialStage || 'Trial')}</span>
+                      ${sevBadge}
+                      ${n.opRef ? `<span class="badge badge-neutral" style="font-size:10px; padding:2px 7px;">${escapeHTML(n.opRef)}</span>` : ''}
+                      <span style="font-size:11px; color:var(--text-muted);">${formatTimestampThai(n.createdAt)}</span>
+                    </div>
+                    <p style="font-size:13px; color:#F1F5F9; line-height:1.45; white-space:pre-wrap;">${escapeHTML(n.text)}</p>
+                  </div>
+                  <button type="button" data-del-note="${escapeHTML(n.id)}" aria-label="ลบ" style="width:32px; height:32px; color:var(--text-muted); display:flex; align-items:center; justify-content:center;">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                  </button>
+                </div>
+              `;
+            }).join('')
+          : '<p style="text-align:center; color:var(--text-muted); font-size:12px; padding:12px 0;">ยังไม่มีบันทึกปัญหาหน้าเครื่อง</p>';
+
+        return `
+          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <h3 style="font-size:15px; font-weight:700;">บันทึกหน้างาน / Trial Log</h3>
+
+            <div style="display:grid; grid-template-columns:110px 1fr; gap:8px;">
+              <select id="sel-log-stage" class="input-field" style="min-height:42px; padding:8px 10px; font-weight:700;">
+                <option value="T0">T0 Run</option>
+                <option value="T1" selected>T1 Run</option>
+                <option value="T2">T2 Run</option>
+                <option value="Mass Pro">Mass Pro</option>
+              </select>
+
+              <select id="sel-log-op" class="input-field" style="min-height:42px; padding:8px 10px;">
+                ${opOptions}
+              </select>
+            </div>
+
+            <textarea id="inp-log-text" rows="3" placeholder="จดปัญหาที่พบหน้าเครื่อง ค่าที่วัดได้จริง หรือแนวทางแก้ไข..." class="input-field" style="min-height:76px; resize:vertical;"></textarea>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-secondary); cursor:pointer;">
+                <input id="chk-log-urgent" type="checkbox" style="width:17px; height:17px; accent-color:var(--ios-red);" />
+                <span>ติดป้ายด่วน / กระทบสเปก</span>
+              </label>
+
+              <button id="btn-add-log" type="button" class="btn btn-primary btn-sm">+ บันทึกหน้างาน</button>
+            </div>
+          </div>
+
+          <div class="view-stack">${notesHTML}</div>
+        `;
+      }
+
+      function bindDetailLogEvents(part) {
+        document.getElementById('btn-add-log').addEventListener('click', () => {
+          const textEl = document.getElementById('inp-log-text');
+          const text = textEl.value.trim();
+          if (!text) {
+            showToast('กรุณาพิมพ์รายละเอียดก่อนบันทึก', '⚠️');
+            textEl.focus();
+            return;
+          }
+          if (!Array.isArray(part.notes)) part.notes = [];
+          part.notes.unshift({
+            id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            trialStage: document.getElementById('sel-log-stage').value,
+            opRef: document.getElementById('sel-log-op').value,
+            severity: document.getElementById('chk-log-urgent').checked ? 'high' : 'normal',
+            text,
+            createdAt: Date.now()
+          });
+          saveData();
+          renderPartDetail();
+          showToast('บันทึกหน้างานเรียบร้อย', '📝');
+        });
+
+        document.querySelectorAll('[data-del-note]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-note');
+            part.notes = part.notes.filter(n => n.id !== id);
+            saveData();
+            renderPartDetail();
+            showToast('ลบบันทึกแล้ว', '🗑️');
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 18. ONE-TAP LINE STATUS REPORT
+      // -----------------------------------------------------------------------
+      function copyLineStatusReport() {
+        const part = state.parts.find(p => p.id === state.selectedPartId);
+        if (!part) return;
+
+        const stats = getPartStats(part);
+        const line = stats.line;
+        const flow = Array.isArray(part.processFlow) ? part.processFlow : [];
+        const tools = Array.isArray(part.tools) ? part.tools : [];
+        const pendingApqp = (part.checklist || []).filter(t => !t.done);
+
+        const lines = [
+          `📌 อัปเดต New Model: ${part.partNo}`,
+          `ชิ้นงาน: ${part.partName}${part.modelCode ? ` (${part.modelCode})` : ''}`,
+          `กำหนดส่ง PPAP: ${formatThaiDate(part.dueDate)} | ความพร้อม APQP: ${stats.pct}% (${stats.done}/${stats.total})`,
+          line.lineDailyOutput > 0
+            ? `⚡ Line Output: ${formatInt(line.lineDailyOutput)} ชิ้น/วัน (Bottleneck: ${line.bottleneckOpNo} CT ${line.bottleneckCt}s)`
+            : null,
+          '',
+          '🏭 Process Flow & Tooling:',
+          ...flow.map(op => {
+            const m = calcOpMetrics(op);
+            const icon = op.status === 'done' ? '✅' : (op.status === 'trial' ? '⚡' : '⏳');
+            const opTools = tools.filter(t => t.opNo === op.opNo).map(t => t.toolCode).join(', ');
+            return `${icon} ${op.opNo} ${op.name} | CT ${m.ct}s | Out ${formatInt(m.dailyOutput)}/วัน${opTools ? ` [Tool: ${opTools}]` : ''}`;
+          }),
+          '',
+          pendingApqp.length > 0
+            ? `📋 เอกสาร APQP ที่ค้าง (${pendingApqp.length}):\n` + pendingApqp.map(t => `• ${t.label}`).join('\n')
+            : '🎉 เอกสาร APQP/PPAP ครบทุกรายการแล้ว!'
+        ].filter(x => x !== null);
+
+        if (part.notes && part.notes.length > 0) {
+          const latest = part.notes[0];
+          lines.push('', `🛠️ บันทึกหน้างานล่าสุด (${latest.trialStage || 'Trial'}):\n- ${latest.text}`);
+        }
+
+        copyTextToClipboard(lines.join('\n'), 'คัดลอกรายงานพร้อมส่ง LINE แล้ว');
+      }
+
+      // -----------------------------------------------------------------------
+      // 19. MODALS: PART, MASTER TOOL DB, OP FLOW & PART TOOL LINKER
+      // -----------------------------------------------------------------------
+      function openSheet(modalId, backdropId, panelId) {
+        const modal = document.getElementById(modalId);
+        const backdrop = document.getElementById(backdropId);
+        const panel = document.getElementById(panelId);
+        modal.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          backdrop.classList.add('open');
+          panel.classList.add('open');
+        });
+      }
+
+      function closeSheet(modalId, backdropId, panelId) {
+        const modal = document.getElementById(modalId);
+        const backdrop = document.getElementById(backdropId);
+        const panel = document.getElementById(panelId);
+        backdrop.classList.remove('open');
+        panel.classList.remove('open');
+        setTimeout(() => modal.classList.add('hidden'), 260);
+      }
+
+      function openLightbox(part) {
+        if (!part || !part.isometricImage) return;
+        document.getElementById('lightbox-part-no').textContent = `${part.partNo} — ${part.partName}`;
+        document.getElementById('lightbox-img').src = part.isometricImage;
+        document.getElementById('iso-lightbox').classList.remove('hidden');
+      }
+
+      function closeLightbox() {
+        document.getElementById('iso-lightbox').classList.add('hidden');
+        document.getElementById('lightbox-img').src = '';
+      }
+
+      // ---- Part Modal ----
+      function updateFormIsoPreview() {
+        const box = document.getElementById('form-iso-preview-box');
+        const txt = document.getElementById('form-iso-status-text');
+        const clr = document.getElementById('btn-form-clear-iso');
+        if (state.formIsoImage) {
+          box.innerHTML = `<img src="${state.formIsoImage}" alt="Preview" />`;
+          txt.textContent = 'อัปโหลดรูป Isometric แล้ว (แตะเพื่อเปลี่ยน)';
+          clr.classList.remove('hidden');
+        } else {
+          box.innerHTML = `<svg width="26" height="26" fill="none" stroke="#38BDF8" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>`;
+          txt.textContent = 'แตะเพื่อถ่ายรูปหรือเลือกรูป Isometric';
+          clr.classList.add('hidden');
+        }
+      }
+
+      function openPartModalForAdd() {
+        state.editingPartId = null;
+        state.formIsoImage = '';
+        state.useStandardTemplate = true;
+        document.getElementById('part-modal-title').textContent = 'เพิ่ม Part ขึ้นโมเดลใหม่';
+        document.getElementById('btn-submit-part').textContent = 'บันทึก Part ใหม่';
+        document.getElementById('inp-part-no').value = '';
+        document.getElementById('inp-part-name').value = '';
+        document.getElementById('inp-model-code').value = '';
+        document.getElementById('inp-material').value = '';
+        document.getElementById('inp-due-date').value = addDaysISO(14);
+        document.getElementById('template-choice-group').classList.remove('hidden');
+        document.getElementById('btn-tpl-standard').classList.add('active');
+        document.getElementById('btn-tpl-blank').classList.remove('active');
+        updateFormIsoPreview();
+        openSheet('part-modal', 'part-modal-backdrop', 'part-modal-panel');
+      }
+
+      function openPartModalForEdit(part) {
+        state.editingPartId = part.id;
+        state.formIsoImage = part.isometricImage || '';
+        document.getElementById('part-modal-title').textContent = 'แก้ไขข้อมูล Part';
+        document.getElementById('btn-submit-part').textContent = 'อัปเดตข้อมูล Part';
+        document.getElementById('inp-part-no').value = part.partNo;
+        document.getElementById('inp-part-name').value = part.partName;
+        document.getElementById('inp-model-code').value = part.modelCode || '';
+        document.getElementById('inp-material').value = part.material || '';
+        document.getElementById('inp-due-date').value = part.dueDate || '';
+        document.getElementById('template-choice-group').classList.add('hidden');
+        updateFormIsoPreview();
+        openSheet('part-modal', 'part-modal-backdrop', 'part-modal-panel');
+      }
+
+      function handlePartFormSubmit(e) {
+        e.preventDefault();
+        const partNo = document.getElementById('inp-part-no').value.trim();
+        const partName = document.getElementById('inp-part-name').value.trim();
+        const modelCode = document.getElementById('inp-model-code').value.trim();
+        const material = document.getElementById('inp-material').value.trim();
+        const dueDate = document.getElementById('inp-due-date').value;
+
+        if (!partNo || !partName || !dueDate) {
+          showToast('กรุณากรอก Part No., ชื่อชิ้นงาน และวันส่ง PPAP', '⚠️');
+          return;
+        }
+
+        if (state.editingPartId) {
+          const p = state.parts.find(x => x.id === state.editingPartId);
+          if (p) {
+            p.partNo = partNo;
+            p.partName = partName;
+            p.modelCode = modelCode;
+            p.material = material;
+            p.dueDate = dueDate;
+            p.isometricImage = state.formIsoImage;
+          }
+          showToast('อัปเดตข้อมูล Part แล้ว', '✓');
+        } else {
+          state.parts.unshift({
+            id: `part_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            isDemo: false,
+            partNo,
+            partName,
+            modelCode,
+            material,
+            dueDate,
+            isometricImage: state.formIsoImage,
+            processFlow: buildDefaultProcessFlow(state.useStandardTemplate),
+            tools: [],
+            checklist: buildChecklistFromTemplate(state.useStandardTemplate),
+            notes: [],
+            createdAt: Date.now()
+          });
+          showToast(`เพิ่ม ${partNo} เรียบร้อย`, '⚙️');
+        }
+
+        saveData();
+        renderAll();
+        closeSheet('part-modal', 'part-modal-backdrop', 'part-modal-panel');
+      }
+
+      // ---- Master Tool Database Modal ----
+      function openMasterToolModalForAdd() {
+        state.editingMasterToolId = null;
+        document.getElementById('tooldb-modal-title').textContent = 'เพิ่ม Tool ใหม่เข้าคลัง (Tool Database)';
+        document.getElementById('btn-submit-tdb').textContent = 'บันทึกลงคลัง Tool Database';
+        document.getElementById('inp-tdb-code').value = '';
+        document.getElementById('sel-tdb-cat').value = 'cutting_tool';
+        document.getElementById('inp-tdb-desc').value = '';
+        document.getElementById('inp-tdb-brand').value = '';
+        document.getElementById('inp-tdb-life').value = '';
+        document.getElementById('inp-tdb-params').value = '';
+        openSheet('tooldb-modal', 'tooldb-modal-backdrop', 'tooldb-modal-panel');
+      }
+
+      function openMasterToolModalForEdit(tool) {
+        state.editingMasterToolId = tool.id;
+        document.getElementById('tooldb-modal-title').textContent = `แก้ไขข้อมูล ${tool.code}`;
+        document.getElementById('btn-submit-tdb').textContent = 'อัปเดตคลัง Tool Database';
+        document.getElementById('inp-tdb-code').value = tool.code;
+        document.getElementById('sel-tdb-cat').value = tool.category || 'cutting_tool';
+        document.getElementById('inp-tdb-desc').value = tool.description || '';
+        document.getElementById('inp-tdb-brand').value = tool.brandGrade || '';
+        document.getElementById('inp-tdb-life').value = tool.standardLife || '';
+        document.getElementById('inp-tdb-params').value = tool.params || '';
+        openSheet('tooldb-modal', 'tooldb-modal-backdrop', 'tooldb-modal-panel');
+      }
+
+      function handleMasterToolFormSubmit(e) {
+        e.preventDefault();
+        const code = document.getElementById('inp-tdb-code').value.trim().toUpperCase();
+        const category = document.getElementById('sel-tdb-cat').value;
+        const description = document.getElementById('inp-tdb-desc').value.trim();
+        const brandGrade = document.getElementById('inp-tdb-brand').value.trim();
+        const standardLife = document.getElementById('inp-tdb-life').value.trim();
+        const params = document.getElementById('inp-tdb-params').value.trim();
+
+        if (!code || !description) {
+          showToast('กรุณากรอก Tool Code และ Description', '⚠️');
+          return;
+        }
+
+        if (state.editingMasterToolId) {
+          const item = state.toolDatabase.find(t => t.id === state.editingMasterToolId);
+          if (item) {
+            item.code = code;
+            item.category = category;
+            item.description = description;
+            item.brandGrade = brandGrade;
+            item.standardLife = standardLife;
+            item.params = params;
+          }
+          showToast(`อัปเดต ${code} แล้ว`, '✓');
+        } else {
+          const existing = lookupMasterTool(code);
+          if (existing) {
+            existing.category = category;
+            existing.description = description;
+            existing.brandGrade = brandGrade;
+            existing.standardLife = standardLife;
+            existing.params = params;
+            showToast(`อัปเดตรหัสเดิม ${code} ในคลังแล้ว`, '✓');
+          } else {
+            state.toolDatabase.unshift({
+              id: `tdb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              isDemo: false,
+              code,
+              category,
+              description,
+              brandGrade,
+              standardLife,
+              params
+            });
+            showToast(`เพิ่ม ${code} เข้าคลัง Tool แล้ว`, '🛠️');
+          }
+        }
+
+        saveData();
+        renderAll();
+        closeSheet('tooldb-modal', 'tooldb-modal-backdrop', 'tooldb-modal-panel');
+      }
+
+      // ---- OP Modal ----
+      function syncOpLiveCalculation(forceAuto) {
+        const ct = parseFloat(document.getElementById('inp-op-ct').value) || 0;
+        const hrs = parseFloat(document.getElementById('inp-op-hours').value) || 0;
+        const eff = parseFloat(document.getElementById('inp-op-eff').value) || 0;
+        const maxCap = ct > 0 && hrs > 0 ? Math.floor((hrs * 3600) / ct) : 0;
+        const autoOut = ct > 0 && hrs > 0 ? Math.floor(((hrs * 3600) / ct) * (eff / 100)) : 0;
+
+        document.getElementById('op-preview-maxcap').textContent = `${formatInt(maxCap)} ชิ้น/วัน`;
+        if (forceAuto || !state.opOutputManuallyEdited) {
+          document.getElementById('inp-op-output').value = autoOut > 0 ? String(autoOut) : '0';
+        }
+        document.querySelectorAll('.hrs-chip').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.getAttribute('data-hrs')) === hrs);
+        });
+      }
+
+      function openOpModalForAdd(part) {
+        state.editingOpId = null;
+        state.opFormStatus = 'pending';
+        state.opOutputManuallyEdited = false;
+
+        const nextNum = ((part.processFlow || []).length + 1) * 10;
+        document.getElementById('op-modal-title').textContent = 'เพิ่มขั้นตอน Process Flow';
+        document.getElementById('btn-submit-op').textContent = 'เพิ่มขั้นตอน OP';
+        document.getElementById('inp-op-no').value = `OP${nextNum}`;
+        document.getElementById('inp-op-name').value = '';
+        document.getElementById('inp-op-machine').value = '';
+        document.getElementById('inp-op-ct').value = '30';
+        document.getElementById('inp-op-hours').value = '16';
+        document.getElementById('inp-op-eff').value = '85';
+        document.getElementById('inp-op-note').value = '';
+
+        updateOpStatusButtons();
+        syncOpLiveCalculation(true);
+        openSheet('op-modal', 'op-modal-backdrop', 'op-modal-panel');
+      }
+
+      function openOpModalForEdit(op) {
+        state.editingOpId = op.id;
+        state.opFormStatus = op.status || 'pending';
+        const m = calcOpMetrics(op);
+        state.opOutputManuallyEdited = m.dailyOutput !== m.autoDailyOutput;
+
+        document.getElementById('op-modal-title').textContent = `แก้ไข ${op.opNo}`;
+        document.getElementById('btn-submit-op').textContent = 'อัปเดตขั้นตอน OP';
+        document.getElementById('inp-op-no').value = op.opNo;
+        document.getElementById('inp-op-name').value = op.name;
+        document.getElementById('inp-op-machine').value = op.machine || '';
+        document.getElementById('inp-op-ct').value = String(m.ct);
+        document.getElementById('inp-op-hours').value = String(m.workHours);
+        document.getElementById('inp-op-eff').value = String(m.eff);
+        document.getElementById('inp-op-output').value = String(m.dailyOutput);
+        document.getElementById('inp-op-note').value = op.note || '';
+
+        updateOpStatusButtons();
+        syncOpLiveCalculation(false);
+        openSheet('op-modal', 'op-modal-backdrop', 'op-modal-panel');
+      }
+
+      function updateOpStatusButtons() {
+        document.querySelectorAll('.op-status-opt').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-op-status') === state.opFormStatus);
+        });
+      }
+
+      function handleOpFormSubmit(e) {
+        e.preventDefault();
+        const part = state.parts.find(p => p.id === state.selectedPartId);
+        if (!part) return;
+
+        const opNo = document.getElementById('inp-op-no').value.trim().toUpperCase() || 'OP10';
+        const name = document.getElementById('inp-op-name').value.trim();
+        const machine = document.getElementById('inp-op-machine').value.trim();
+        const ct = Math.max(0, parseFloat(document.getElementById('inp-op-ct').value) || 0);
+        const workHours = Math.max(0, parseFloat(document.getElementById('inp-op-hours').value) || 16);
+        const eff = Math.min(100, Math.max(0, parseFloat(document.getElementById('inp-op-eff').value) || 85));
+        const outputRaw = parseInt(document.getElementById('inp-op-output').value, 10);
+        const autoOut = ct > 0 ? Math.floor(((workHours * 3600) / ct) * (eff / 100)) : 0;
+        const dailyOutput = !isNaN(outputRaw) && outputRaw >= 0 ? outputRaw : autoOut;
+        const note = document.getElementById('inp-op-note').value.trim();
+
+        if (!name) {
+          showToast('กรุณากรอกชื่อกระบวนการ', '⚠️');
+          return;
+        }
+
+        if (state.editingOpId) {
+          const op = part.processFlow.find(s => s.id === state.editingOpId);
+          if (op) {
+            op.opNo = opNo;
+            op.name = name;
+            op.machine = machine;
+            op.ct = ct;
+            op.workHours = workHours;
+            op.eff = eff;
+            op.dailyOutput = dailyOutput;
+            op.status = state.opFormStatus;
+            op.note = note;
+          }
+          showToast(`อัปเดต ${opNo} แล้ว`, '✓');
+        } else {
+          part.processFlow.push({
+            id: `op_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            opNo,
+            name,
+            machine,
+            ct,
+            workHours,
+            eff,
+            dailyOutput,
+            status: state.opFormStatus,
+            note
+          });
+          showToast(`เพิ่ม ${opNo} เรียบร้อย`, '🏭');
+        }
+
+        saveData();
+        renderAll();
+        closeSheet('op-modal', 'op-modal-backdrop', 'op-modal-panel');
+      }
+
+      // ---- Part Tool Linker Modal (Auto-fill from Tool Database) ----
+      function renderDbPickerList(filterText = '') {
+        const listEl = document.getElementById('pt-db-picker-list');
+        const q = filterText.trim().toLowerCase();
+        const currentCode = document.getElementById('inp-pt-code').value.trim().toLowerCase();
+
+        const matches = state.toolDatabase.filter(t => {
+          if (!q) return true;
+          return `${t.code} ${t.description} ${t.brandGrade}`.toLowerCase().includes(q);
+        });
+
+        if (matches.length === 0) {
+          listEl.innerHTML = '<p style="font-size:11.5px; color:var(--text-muted); text-align:center; padding:12px;">ไม่พบรหัสที่ค้นหา — สามารถพิมพ์ Code และ Description ใหม่ด้านล่างได้เลย</p>';
+          return;
+        }
+
+        listEl.innerHTML = matches.map(t => {
+          const isSel = currentCode && t.code.toLowerCase() === currentCode;
+          return `
+            <button type="button" data-pick-tdb="${escapeHTML(t.id)}" class="db-pick-item ${isSel ? 'selected' : ''}">
+              <div style="min-width:0; flex:1;">
+                <span class="mono" style="font-size:12px; font-weight:800; color:var(--ios-cyan);">${escapeHTML(t.code)}</span>
+                <p class="truncate" style="font-size:11.5px; color:#E2E8F0; margin-top:1px;">${escapeHTML(t.description)}</p>
+              </div>
+              <span style="font-size:11px; font-weight:600; color:var(--ios-blue); flex-shrink:0;">เลือก</span>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-pick-tdb]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dbItem = state.toolDatabase.find(x => x.id === btn.getAttribute('data-pick-tdb'));
+            if (!dbItem) return;
+            document.getElementById('inp-pt-code').value = dbItem.code;
+            document.getElementById('sel-pt-cat').value = dbItem.category || 'cutting_tool';
+            document.getElementById('inp-pt-desc').value = dbItem.description;
+            document.getElementById('inp-pt-life').value = dbItem.standardLife || '';
+            if (dbItem.params && !document.getElementById('inp-pt-note').value) {
+              document.getElementById('inp-pt-note').value = dbItem.params;
+            }
+            document.getElementById('chk-save-to-master-db').checked = false;
+            renderDbPickerList(document.getElementById('inp-pt-db-filter').value);
+            showToast(`ดึงข้อมูล ${dbItem.code} จากคลังแล้ว`, '✨');
+          });
+        });
+      }
+
+      function populatePartToolOpDropdown(part, presetOpNo) {
+        const sel = document.getElementById('sel-pt-op');
+        const flow = Array.isArray(part.processFlow) ? part.processFlow : [];
+        sel.innerHTML = [
+          ...flow.map(s => `<option value="${escapeHTML(s.opNo)}">${escapeHTML(`${s.opNo} — ${s.name}`)}</option>`),
+          '<option value="QC/ALL">QC/ALL — ทั่วไป</option>'
+        ].join('');
+
+        if (presetOpNo && (flow.some(s => s.opNo === presetOpNo) || presetOpNo === 'QC/ALL')) {
+          sel.value = presetOpNo;
+        } else if (flow.length > 0) {
+          sel.value = flow[0].opNo;
+        }
+      }
+
+      function openPartToolModalForAdd(part, presetOpNo) {
+        state.editingPartToolId = null;
+        document.getElementById('part-tool-modal-title').textContent = 'ผูก Tool / Standard เข้ากับ OP';
+        document.getElementById('btn-submit-pt').textContent = 'บันทึก Tool ประจำ OP';
+
+        populatePartToolOpDropdown(part, presetOpNo);
+        document.getElementById('inp-pt-db-filter').value = '';
+        document.getElementById('inp-pt-station').value = '';
+        document.getElementById('inp-pt-code').value = '';
+        document.getElementById('sel-pt-cat').value = 'cutting_tool';
+        document.getElementById('inp-pt-desc').value = '';
+        document.getElementById('inp-pt-life').value = '';
+        document.getElementById('inp-pt-note').value = '';
+        document.getElementById('chk-save-to-master-db').checked = true;
+
+        renderDbPickerList('');
+        openSheet('part-tool-modal', 'part-tool-modal-backdrop', 'part-tool-modal-panel');
+      }
+
+      function openPartToolModalForEdit(part, pt) {
+        state.editingPartToolId = pt.id;
+        document.getElementById('part-tool-modal-title').textContent = `แก้ไข Tool ใน ${pt.opNo}`;
+        document.getElementById('btn-submit-pt').textContent = 'อัปเดต Tool ประจำ OP';
+
+        populatePartToolOpDropdown(part, pt.opNo);
+        document.getElementById('inp-pt-db-filter').value = '';
+        document.getElementById('inp-pt-station').value = pt.station || '';
+        document.getElementById('inp-pt-code').value = pt.toolCode || '';
+        document.getElementById('sel-pt-cat').value = pt.category || 'cutting_tool';
+        document.getElementById('inp-pt-desc').value = pt.description || '';
+        document.getElementById('inp-pt-life').value = pt.toolLife || '';
+        document.getElementById('inp-pt-note').value = pt.note || '';
+        document.getElementById('chk-save-to-master-db').checked = false;
+
+        renderDbPickerList('');
+        openSheet('part-tool-modal', 'part-tool-modal-backdrop', 'part-tool-modal-panel');
+      }
+
+      function handlePartToolFormSubmit(e) {
+        e.preventDefault();
+        const part = state.parts.find(p => p.id === state.selectedPartId);
+        if (!part) return;
+
+        const opNo = document.getElementById('sel-pt-op').value || 'OP10';
+        const station = document.getElementById('inp-pt-station').value.trim().toUpperCase();
+        const toolCode = document.getElementById('inp-pt-code').value.trim().toUpperCase();
+        const category = document.getElementById('sel-pt-cat').value;
+        const description = document.getElementById('inp-pt-desc').value.trim();
+        const toolLife = document.getElementById('inp-pt-life').value.trim();
+        const note = document.getElementById('inp-pt-note').value.trim();
+        const alsoSaveToMaster = document.getElementById('chk-save-to-master-db').checked;
+
+        if (!toolCode || !description) {
+          showToast('กรุณากรอก Tool Code และ Description', '⚠️');
+          return;
+        }
+
+        if (!Array.isArray(part.tools)) part.tools = [];
+
+        if (state.editingPartToolId) {
+          const item = part.tools.find(t => t.id === state.editingPartToolId);
+          if (item) {
+            item.opNo = opNo;
+            item.station = station;
+            item.toolCode = toolCode;
+            item.category = category;
+            item.description = description;
+            item.toolLife = toolLife;
+            item.note = note;
+          }
+          showToast('อัปเดต Tool ประจำ OP แล้ว', '✓');
+        } else {
+          part.tools.push({
+            id: `pt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            opNo,
+            station,
+            toolCode,
+            category,
+            description,
+            toolLife,
+            note
+          });
+          showToast(`ผูก ${toolCode} เข้ากับ ${opNo} แล้ว`, '🛠️');
+        }
+
+        // Sync to Master Tool Database if requested
+        if (alsoSaveToMaster) {
+          const existing = lookupMasterTool(toolCode);
+          if (existing) {
+            existing.category = category;
+            existing.description = description;
+            if (toolLife) existing.standardLife = toolLife;
+          } else {
+            state.toolDatabase.unshift({
+              id: `tdb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              isDemo: false,
+              code: toolCode,
+              category,
+              description,
+              brandGrade: '',
+              standardLife: toolLife,
+              params: note
+            });
+          }
+        }
+
+        saveData();
+        renderAll();
+        closeSheet('part-tool-modal', 'part-tool-modal-backdrop', 'part-tool-modal-panel');
+      }
+
+      // -----------------------------------------------------------------------
+      // 20. EXPORT / IMPORT & DEMO RESET
+      // -----------------------------------------------------------------------
+      function exportAllJSON() {
+        const payload = {
+          app: 'NM Tracker',
+          version: 4,
+          exportedAt: new Date().toISOString(),
+          parts: state.parts,
+          toolDatabase: state.toolDatabase
+        };
+        try {
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `nm_tracker_full_backup_${toISODate(getTodayMidnight())}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('ส่งออกไฟล์สำรอง JSON เรียบร้อย', '💾');
+        } catch (err) {
+          showToast('ไม่สามารถส่งออกไฟล์ได้', '⚠️');
+        }
+      }
+
+      function handleImportJSON(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || !Array.isArray(parsed.parts)) throw new Error('Invalid');
+            openConfirm({
+              title: 'นำเข้าข้อมูลสำรอง?',
+              message: `พบ ${parsed.parts.length} Part และ ${(parsed.toolDatabase || []).length} รายการในคลัง Tool`,
+              okText: 'นำเข้าข้อมูล',
+              isDanger: false,
+              onConfirm: () => {
+                state.parts = parsed.parts.map(normalizePart);
+                if (Array.isArray(parsed.toolDatabase)) state.toolDatabase = parsed.toolDatabase;
+                saveData();
+                renderAll();
+                showToast('นำเข้าข้อมูลเรียบร้อย', '📥');
+              }
+            });
+          } catch (err) {
+            showToast('ไฟล์สำรองไม่ถูกต้อง', '⚠️');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function clearDemoData() {
+        openConfirm({
+          title: 'ล้างข้อมูลตัวอย่าง (Demo)?',
+          message: 'ลบเฉพาะข้อมูลตัวอย่างออก ข้อมูลงานจริงและคลัง Tool ที่คุณสร้างเองจะยังคงอยู่ครบ',
+          okText: 'ล้างตัวอย่าง',
+          isDanger: true,
+          onConfirm: () => {
+            state.parts = state.parts.filter(p => !p.isDemo);
+            state.toolDatabase = state.toolDatabase.filter(t => !t.isDemo);
+            if (state.selectedPartId && !state.parts.some(p => p.id === state.selectedPartId)) {
+              closePartDetail();
+            }
+            saveData();
+            renderAll();
+            showToast('ล้างข้อมูลตัวอย่างเรียบร้อย', '🧹');
+          }
+        });
+      }
+
+      function reloadDemoData() {
+        state.parts = state.parts.filter(p => !p.isDemo);
+        state.toolDatabase = state.toolDatabase.filter(t => !t.isDemo);
+        state.parts.push(...createSampleParts());
+        state.toolDatabase.push(...createSampleToolDatabase());
+        saveData();
+        renderAll();
+        showToast('โหลดข้อมูลตัวอย่างเรียบร้อย', '✨');
+      }
+
+      // -----------------------------------------------------------------------
+      // 21. EVENT BINDINGS & INIT
+      // -----------------------------------------------------------------------
+      function initEvents() {
+        // Bottom Tab Navigation
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchMainTab(btn.getAttribute('data-tab')));
+        });
+
+        // Header Contextual Action Button
+        document.getElementById('btn-header-primary').addEventListener('click', () => {
+          if (state.activeMainTab === 'tooldb') openMasterToolModalForAdd();
+          else openPartModalForAdd();
+        });
+
+        // Projects Tab Search & Filters
+        document.getElementById('proj-search').addEventListener('input', (e) => {
+          state.projSearch = e.target.value;
+          renderProjectsTab();
+        });
+        document.getElementById('btn-clear-proj-search').addEventListener('click', () => {
+          state.projSearch = '';
+          document.getElementById('proj-search').value = '';
+          renderProjectsTab();
+        });
+        document.querySelectorAll('.proj-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.projFilter = btn.getAttribute('data-pfilter');
+            renderProjectsTab();
+          });
+        });
+
+        // Tool DB Tab Search & Filters
+        document.getElementById('tooldb-search').addEventListener('input', (e) => {
+          state.toolDbSearch = e.target.value;
+          renderToolDbTab();
+        });
+        document.getElementById('btn-clear-tooldb-search').addEventListener('click', () => {
+          state.toolDbSearch = '';
+          document.getElementById('tooldb-search').value = '';
+          renderToolDbTab();
+        });
+        document.querySelectorAll('.tdb-cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.toolDbCatFilter = btn.getAttribute('data-tcat');
+            renderToolDbTab();
+          });
+        });
+
+        // Backup Tab Buttons
+        document.getElementById('btn-export-json').addEventListener('click', exportAllJSON);
+        document.getElementById('input-import-json').addEventListener('change', handleImportJSON);
+        document.getElementById('btn-reload-demo').addEventListener('click', reloadDemoData);
+        document.getElementById('btn-clear-demo').addEventListener('click', clearDemoData);
+
+        // Detail View Header Actions
+        document.getElementById('btn-close-detail').addEventListener('click', closePartDetail);
+        document.getElementById('btn-detail-copy').addEventListener('click', copyLineStatusReport);
+        document.getElementById('btn-detail-edit').addEventListener('click', () => {
+          const part = state.parts.find(p => p.id === state.selectedPartId);
+          if (part) openPartModalForEdit(part);
+        });
+        document.getElementById('btn-detail-delete').addEventListener('click', () => {
+          const part = state.parts.find(p => p.id === state.selectedPartId);
+          if (!part) return;
+          openConfirm({
+            title: `ลบ Part ${part.partNo}?`,
+            message: 'ข้อมูลทั้งหมดของ Part นี้จะถูกลบถาวร (รายการในคลัง Tool Database ยังอยู่)',
+            okText: 'ลบ Part',
+            isDanger: true,
+            onConfirm: () => {
+              state.parts = state.parts.filter(p => p.id !== part.id);
+              saveData();
+              closePartDetail();
+              showToast(`ลบ ${part.partNo} แล้ว`, '🗑️');
+            }
+          });
+        });
+
+        document.getElementById('detail-iso-file-input').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          const part = state.parts.find(p => p.id === state.selectedPartId);
+          if (!file || !part) return;
+          try {
+            part.isometricImage = await compressImageFile(file);
+            saveData();
+            renderAll();
+            showToast('อัปเดตรูป Isometric เรียบร้อย', '🖼️');
+          } catch (err) {
+            showToast(err.message || 'อัปโหลดรูปไม่สำเร็จ', '⚠️');
+          } finally {
+            e.target.value = '';
+          }
+        });
+
+        // Part Modal Events
+        document.getElementById('inp-part-iso-file').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            state.formIsoImage = await compressImageFile(file);
+            updateFormIsoPreview();
+            showToast('ย่อขนาดรูปพร้อมบันทึกแล้ว', '🖼️');
+          } catch (err) {
+            showToast(err.message || 'ไม่สามารถอ่านรูปได้', '⚠️');
+          } finally {
+            e.target.value = '';
+          }
+        });
+        document.getElementById('btn-form-clear-iso').addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          state.formIsoImage = '';
+          updateFormIsoPreview();
+        });
+        document.getElementById('btn-close-part-modal').addEventListener('click', () => closeSheet('part-modal', 'part-modal-backdrop', 'part-modal-panel'));
+        document.getElementById('part-modal-backdrop').addEventListener('click', () => closeSheet('part-modal', 'part-modal-backdrop', 'part-modal-panel'));
+        document.getElementById('btn-tpl-standard').addEventListener('click', () => {
+          state.useStandardTemplate = true;
+          document.getElementById('btn-tpl-standard').classList.add('active');
+          document.getElementById('btn-tpl-blank').classList.remove('active');
+        });
+        document.getElementById('btn-tpl-blank').addEventListener('click', () => {
+          state.useStandardTemplate = false;
+          document.getElementById('btn-tpl-standard').classList.remove('active');
+          document.getElementById('btn-tpl-blank').classList.add('active');
+        });
+        document.getElementById('part-form').addEventListener('submit', handlePartFormSubmit);
+
+        // Master Tool DB Modal Events
+        document.getElementById('btn-close-tooldb-modal').addEventListener('click', () => closeSheet('tooldb-modal', 'tooldb-modal-backdrop', 'tooldb-modal-panel'));
+        document.getElementById('tooldb-modal-backdrop').addEventListener('click', () => closeSheet('tooldb-modal', 'tooldb-modal-backdrop', 'tooldb-modal-panel'));
+        document.getElementById('tooldb-form').addEventListener('submit', handleMasterToolFormSubmit);
+
+        // OP Modal Quick Chips & Live Calculation
+        const chipsBox = document.getElementById('op-quick-chips');
+        chipsBox.innerHTML = QUICK_PROCESS_CHIPS.map((c, idx) => `<button type="button" data-qchip="${idx}" class="quick-chip">+ ${escapeHTML(c.name)}</button>`).join('');
+        chipsBox.querySelectorAll('.quick-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const c = QUICK_PROCESS_CHIPS[Number(btn.getAttribute('data-qchip'))];
+            if (!c) return;
+            document.getElementById('inp-op-name').value = c.name;
+            document.getElementById('inp-op-machine').value = c.machine;
+            document.getElementById('inp-op-ct').value = String(c.ct);
+            state.opOutputManuallyEdited = false;
+            syncOpLiveCalculation(true);
+          });
+        });
+
+        ['inp-op-ct', 'inp-op-hours', 'inp-op-eff'].forEach(id => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            let val = e.target.value.replace(/[^0-9.]/g, '');
+            const parts = val.split('.');
+            if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
+            e.target.value = val;
+            syncOpLiveCalculation(false);
+          });
+        });
+        document.querySelectorAll('.hrs-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('inp-op-hours').value = btn.getAttribute('data-hrs');
+            syncOpLiveCalculation(false);
+          });
+        });
+        document.getElementById('inp-op-output').addEventListener('input', (e) => {
+          e.target.value = e.target.value.replace(/[^0-9]/g, '');
+          state.opOutputManuallyEdited = true;
+        });
+        document.getElementById('btn-recalc-output').addEventListener('click', () => {
+          state.opOutputManuallyEdited = false;
+          syncOpLiveCalculation(true);
+        });
+        document.querySelectorAll('.op-status-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.opFormStatus = btn.getAttribute('data-op-status');
+            updateOpStatusButtons();
+          });
+        });
+        document.getElementById('btn-close-op-modal').addEventListener('click', () => closeSheet('op-modal', 'op-modal-backdrop', 'op-modal-panel'));
+        document.getElementById('op-modal-backdrop').addEventListener('click', () => closeSheet('op-modal', 'op-modal-backdrop', 'op-modal-panel'));
+        document.getElementById('op-form').addEventListener('submit', handleOpFormSubmit);
+
+        // Part Tool Linker Modal Events
+        document.getElementById('inp-pt-db-filter').addEventListener('input', (e) => renderDbPickerList(e.target.value));
+        document.getElementById('inp-pt-code').addEventListener('input', (e) => {
+          const matched = lookupMasterTool(e.target.value);
+          if (matched) {
+            document.getElementById('sel-pt-cat').value = matched.category || 'cutting_tool';
+            document.getElementById('inp-pt-desc').value = matched.description;
+            if (matched.standardLife) document.getElementById('inp-pt-life').value = matched.standardLife;
+            document.getElementById('chk-save-to-master-db').checked = false;
+          }
+          renderDbPickerList(document.getElementById('inp-pt-db-filter').value);
+        });
+        document.getElementById('btn-close-part-tool-modal').addEventListener('click', () => closeSheet('part-tool-modal', 'part-tool-modal-backdrop', 'part-tool-modal-panel'));
+        document.getElementById('part-tool-modal-backdrop').addEventListener('click', () => closeSheet('part-tool-modal', 'part-tool-modal-backdrop', 'part-tool-modal-panel'));
+        document.getElementById('part-tool-form').addEventListener('submit', handlePartToolFormSubmit);
+
+        // Lightbox & Confirm Dialog
+        document.getElementById('btn-close-lightbox').addEventListener('click', closeLightbox);
+        document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+        document.getElementById('confirm-backdrop').addEventListener('click', closeConfirm);
+        document.getElementById('confirm-ok').addEventListener('click', () => {
+          const cb = confirmCallback;
+          closeConfirm();
+          if (typeof cb === 'function') cb();
+        });
+      }
+
+      loadData();
+      initEvents();
+      switchMainTab('projects');
+    })();
+  </script>
+</body>
+</html>
