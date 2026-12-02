@@ -1676,6 +1676,15 @@
           <button id="btn-close-op-modal" type="button" class="btn btn-secondary btn-sm">ปิด</button>
         </div>
         <form id="op-form" style="display:flex; flex-direction:column; gap:11px;" novalidate>
+          <!-- Quick Process Chips -->
+          <div class="filter-row" id="op-quick-chips">
+            <button type="button" data-qop="กลึง CNC" class="filter-pill">กลึง CNC</button>
+            <button type="button" data-qop="มิลลิ่ง" class="filter-pill">มิลลิ่ง</button>
+            <button type="button" data-qop="เจียรนัย" class="filter-pill">เจียรนัย</button>
+            <button type="button" data-qop="ชุบแข็ง Heat Treat" class="filter-pill">ชุบแข็ง Heat Treat</button>
+            <button type="button" data-qop="ยิงเลเซอร์" class="filter-pill">ยิงเลเซอร์</button>
+            <button type="button" data-qop="ล้าง / FQC" class="filter-pill">ล้าง / FQC</button>
+          </div>
           <div style="display:grid; grid-template-columns:92px 1fr; gap:8px;">
             <div class="form-group">
               <label for="inp-op-no" class="form-label">รหัส OP *</label>
@@ -1703,6 +1712,13 @@
               <label for="inp-op-eff" class="form-label">OEE (%)</label>
               <input id="inp-op-eff" type="text" inputmode="decimal" class="input-field tabular" style="font-weight:700;" />
             </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:11px; color:var(--text-secondary);">เลือกเร็ว ชม./วัน:</span>
+            <button type="button" data-qhrs="8" class="btn btn-secondary btn-sm" style="min-height:28px; padding:0 8px;">8h</button>
+            <button type="button" data-qhrs="16" class="btn btn-secondary btn-sm" style="min-height:28px; padding:0 8px;">16h</button>
+            <button type="button" data-qhrs="20" class="btn btn-secondary btn-sm" style="min-height:28px; padding:0 8px;">20h</button>
+            <button type="button" data-qhrs="24" class="btn btn-secondary btn-sm" style="min-height:28px; padding:0 8px;">24h</button>
           </div>
           <div class="op-metric-row" style="grid-template-columns:1fr 1fr;">
             <div class="op-metric-box"><p style="font-size:10px; color:var(--text-secondary);">Max Cap (100%)</p><p id="op-preview-cap" class="tabular" style="font-size:15px; font-weight:800; color:var(--cyan);">0 ชิ้น/วัน</p></div>
@@ -1840,8 +1856,9 @@
           วางข้อมูลจาก Excel คั่นด้วย Tab หรือจุลภาค (,):<br/>
           <code class="mono" style="color:var(--accent);">Code, Description, Category, Brand, StdLife</code>
         </p>
-        <textarea id="inp-bulk-text" rows="6" placeholder="TNMG-160408, เม็ดมีดกลึงหยาบ, cutting_tool, Tungaloy, 600 pcs" class="input-field mono" style="font-size:14px; min-height:140px;"></textarea>
-        <button id="btn-run-bulk-import" type="button" class="btn btn-primary" style="width:100%; margin-top:10px; min-height:46px;">📥 นำเข้าข้อมูลลงคลัง Tool</button>
+        <textarea id="inp-bulk-text" rows="6" placeholder="TNMG-160408, เม็ดมีดกลึงหยาบ, cutting_tool, Tungaloy, 600 pcs" class="input-field mono" style="font-size:16px; min-height:140px;"></textarea>
+        <p id="bulk-detect-count" style="font-size:11.5px; color:var(--accent); font-weight:600; margin-top:6px;">ตรวจพบ 0 แถวที่พร้อมนำเข้า</p>
+        <button id="btn-run-bulk-import" type="button" class="btn btn-primary" style="width:100%; margin-top:8px; min-height:46px;">📥 นำเข้าข้อมูลลงคลัง Tool</button>
       </div>
     </div>
   </div>
@@ -1926,7 +1943,10 @@
         <div style="border-radius:12px; overflow:hidden; border:1px solid var(--border-strong); background:#000; margin-bottom:10px;">
           <img id="png-save-img" src="" alt="Trial Summary Slide PNG" style="width:100%; height:auto; display:block;" />
         </div>
-        <a id="png-download-link" href="#" download="Trial_Summary_16x9.png" class="btn btn-primary" style="width:100%; text-decoration:none;">⬇️ ดาวน์โหลดไฟล์ PNG อีกครั้ง</a>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <a id="png-download-link" href="#" download="Trial_Summary_16x9.png" class="btn btn-primary" style="text-decoration:none;">⬇️ ดาวน์โหลด PNG</a>
+          <button id="btn-png-share" type="button" class="btn btn-green-soft" style="border:1px solid var(--green);">📤 แชร์รูป</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2295,6 +2315,64 @@
         return trial.processSchedules;
       }
 
+      // Normalize & validate loaded or imported state to prevent missing-field errors
+      function normalizeState(parsed) {
+        const parts = Array.isArray(parsed && parsed.parts) ? parsed.parts : [];
+        const toolDatabase = Array.isArray(parsed && parsed.toolDatabase) ? parsed.toolDatabase : [];
+        const trials = Array.isArray(parsed && parsed.trials) ? parsed.trials : [];
+
+        state.parts = parts.map((p, idx) => ({
+          id: p.id || `p_norm_${Date.now()}_${idx}`,
+          partNo: p.partNo || 'UNNAMED-PART',
+          rev: p.rev || '',
+          partName: p.partName || 'Unnamed Part',
+          customer: p.customer || '',
+          material: p.material || '',
+          dueDate: p.dueDate || getTodayISO(),
+          isometricImage: p.isometricImage || '',
+          processFlow: Array.isArray(p.processFlow) ? p.processFlow.map((op, oi) => ({
+            id: op.id || `op_norm_${oi}_${Date.now()}`,
+            opNo: op.opNo || `OP${(oi + 1) * 10}`,
+            name: op.name || 'Process',
+            machine: op.machine || '',
+            ct: Number(op.ct) || 0,
+            workHours: Number(op.workHours) || 16,
+            eff: Number(op.eff) || 85,
+            status: SCHED_STATUS[op.status] ? op.status : 'pending',
+            tools: Array.isArray(op.tools) ? op.tools : []
+          })) : [],
+          checklist: Array.isArray(p.checklist) && p.checklist.length ? p.checklist : buildStandardChecklist(),
+          troubleLogs: Array.isArray(p.troubleLogs) ? p.troubleLogs : []
+        }));
+
+        state.toolDatabase = toolDatabase.map((t, idx) => ({
+          id: t.id || `tdb_norm_${Date.now()}_${idx}`,
+          code: (t.code || `TOOL-${idx + 1}`).trim().toUpperCase(),
+          category: TOOL_CATS[t.category] ? t.category : 'cutting_tool',
+          description: t.description || '',
+          brand: t.brand || '',
+          stdLife: t.stdLife || '',
+          notes: t.notes || ''
+        }));
+
+        state.trials = trials.map((tr, idx) => ({
+          id: tr.id || `tr_norm_${Date.now()}_${idx}`,
+          partId: tr.partId || (state.parts[0] ? state.parts[0].id : ''),
+          trialNo: Number(tr.trialNo) || (idx + 1),
+          label: tr.label || `T${idx}`,
+          date: tr.date || getTodayISO(),
+          targetQty: Number(tr.targetQty) || 0,
+          producedQty: Number(tr.producedQty) || 0,
+          okQty: Number(tr.okQty) || 0,
+          ngQty: Number(tr.ngQty) || 0,
+          actualCt: Number(tr.actualCt) || 0,
+          status: TRIAL_STATUS[tr.status] ? tr.status : 'pass',
+          note: tr.note || '',
+          processSchedules: Array.isArray(tr.processSchedules) ? tr.processSchedules : []
+        }));
+        state.trials.forEach(t => ensureTrialSchedules(t));
+      }
+
       function loadData() {
         try {
           let raw = localStorage.getItem(STORAGE_KEY);
@@ -2305,24 +2383,13 @@
             }
           }
           if (!raw) {
-            const demo = createDemoData();
-            state.parts = demo.parts;
-            state.toolDatabase = demo.toolDatabase;
-            state.trials = demo.trials;
+            normalizeState(createDemoData());
             saveData();
             return;
           }
-          const parsed = JSON.parse(raw);
-          state.parts = Array.isArray(parsed.parts) ? parsed.parts : [];
-          state.toolDatabase = Array.isArray(parsed.toolDatabase) ? parsed.toolDatabase : [];
-          state.trials = Array.isArray(parsed.trials) ? parsed.trials : [];
-          state.parts.forEach(p => { if (!Array.isArray(p.troubleLogs)) p.troubleLogs = []; });
-          state.trials.forEach(t => ensureTrialSchedules(t));
+          normalizeState(JSON.parse(raw));
         } catch (err) {
-          const demo = createDemoData();
-          state.parts = demo.parts;
-          state.toolDatabase = demo.toolDatabase;
-          state.trials = demo.trials;
+          normalizeState(createDemoData());
         }
       }
 
@@ -2406,6 +2473,16 @@
       }
 
       function copyText(text, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(msg, '📋');
+          }).catch(() => fallbackCopyText(text, msg));
+          return;
+        }
+        fallbackCopyText(text, msg);
+      }
+
+      function fallbackCopyText(text, msg) {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.setAttribute('readonly', '');
@@ -2414,8 +2491,283 @@
         document.body.appendChild(ta);
         ta.select();
         ta.setSelectionRange(0, text.length);
-        try { document.execCommand('copy'); showToast(msg, '📋'); } catch (e) {}
+        try { document.execCommand('copy'); showToast(msg, '📋'); }
+        catch (e) { showToast('ไม่สามารถคัดลอกได้', '⚠️'); }
         document.body.removeChild(ta);
+      }
+
+      // -----------------------------------------------------------------------
+      // BOTTOM SHEET & MODAL HELPERS (ALL MODALS)
+      // -----------------------------------------------------------------------
+      function openSheet(modalId, backdropId, panelId) {
+        const modal = document.getElementById(modalId);
+        const backdrop = document.getElementById(backdropId);
+        const panel = document.getElementById(panelId);
+        if (!modal || !backdrop || !panel) return;
+        modal.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          backdrop.classList.add('open');
+          panel.classList.add('open');
+        });
+      }
+
+      function closeSheet(modalId, backdropId, panelId) {
+        const modal = document.getElementById(modalId);
+        const backdrop = document.getElementById(backdropId);
+        const panel = document.getElementById(panelId);
+        if (!modal || !backdrop || !panel) return;
+        backdrop.classList.remove('open');
+        panel.classList.remove('open');
+        setTimeout(() => modal.classList.add('hidden'), 240);
+      }
+
+      function openPartModal(part) {
+        state.editingPartId = part ? part.id : null;
+        document.getElementById('part-modal-title').textContent = part ? `แก้ไข Part ${part.partNo}` : 'เพิ่ม Part ใหม่';
+        document.getElementById('inp-part-no').value = part ? part.partNo : '';
+        document.getElementById('inp-part-rev').value = part ? (part.rev || '') : 'Rev A';
+        document.getElementById('inp-part-name').value = part ? part.partName : '';
+        document.getElementById('inp-part-customer').value = part ? (part.customer || '') : '';
+        document.getElementById('inp-part-due').value = part ? (part.dueDate || getTodayISO()) : addDaysToISO(getTodayISO(), 14);
+        document.getElementById('inp-part-mat').value = part ? (part.material || '') : '';
+        openSheet('part-modal', 'part-modal-backdrop', 'part-modal-panel');
+      }
+
+      function populateSchedulesFromPart(partId, baseDate) {
+        const part = state.parts.find(p => p.id === partId);
+        const base = baseDate || getTodayISO();
+        if (!part || !part.processFlow || !part.processFlow.length) {
+          state.draftTrialSchedules = [];
+        } else {
+          state.draftTrialSchedules = part.processFlow.map((op, i) => ({
+            opId: op.id,
+            opCode: op.opNo,
+            opName: op.name,
+            machine: op.machine || '',
+            startDate: addDaysToISO(base, i),
+            endDate: addDaysToISO(base, i + 1),
+            status: 'pending',
+            note: ''
+          }));
+        }
+        const line = part ? calcLineMetrics(part) : { bottleneckCt: 0 };
+        document.getElementById('trial-std-ct-hint').textContent = line.bottleneckCt > 0 ? `(Std ${line.bottleneckCt}s)` : '';
+        renderDraftSchedulesEditor();
+      }
+
+      function renderDraftSchedulesEditor() {
+        const wrap = document.getElementById('trial-sched-editor');
+        if (!state.draftTrialSchedules.length) {
+          wrap.innerHTML = `<p style="font-size:11.5px; color:var(--text-muted); text-align:center; padding:8px;">ยังไม่มี Process — กด "+ เพิ่ม OP" ด้านบน</p>`;
+          return;
+        }
+        wrap.innerHTML = state.draftTrialSchedules.map((s, idx) => `
+          <div class="sched-edit-row">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1;">
+                <input type="text" data-sc-idx="${idx}" data-sc-f="opCode" value="${esc(s.opCode)}" class="input-field mono" style="width:72px; min-height:34px; padding:4px 7px; font-weight:800;" />
+                <input type="text" data-sc-idx="${idx}" data-sc-f="opName" value="${esc(s.opName)}" class="input-field" style="flex:1; min-height:34px; padding:4px 8px;" />
+              </div>
+              <button type="button" data-sc-del="${idx}" class="btn btn-danger-soft btn-sm" style="min-height:32px; padding:0 8px;">✕</button>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 100px; gap:6px;">
+              <input type="date" data-sc-idx="${idx}" data-sc-f="startDate" value="${esc(s.startDate)}" class="input-field" style="min-height:36px; padding:4px 6px;" />
+              <input type="date" data-sc-idx="${idx}" data-sc-f="endDate" value="${esc(s.endDate)}" class="input-field" style="min-height:36px; padding:4px 6px;" />
+              <select data-sc-idx="${idx}" data-sc-f="status" class="input-field" style="min-height:36px; padding:4px 6px;">
+                <option value="pending" ${s.status === 'pending' ? 'selected' : ''}>รอคิว</option>
+                <option value="in_progress" ${s.status === 'in_progress' ? 'selected' : ''}>กำลังทำ</option>
+                <option value="done" ${s.status === 'done' ? 'selected' : ''}>เสร็จแล้ว</option>
+                <option value="delayed" ${s.status === 'delayed' ? 'selected' : ''}>ล่าช้า</option>
+              </select>
+            </div>
+          </div>
+        `).join('');
+
+        wrap.querySelectorAll('[data-sc-idx]').forEach(el => {
+          const handler = () => {
+            const i = Number(el.getAttribute('data-sc-idx'));
+            const f = el.getAttribute('data-sc-f');
+            if (state.draftTrialSchedules[i]) state.draftTrialSchedules[i][f] = el.value;
+          };
+          el.addEventListener('input', handler);
+          el.addEventListener('change', handler);
+        });
+        wrap.querySelectorAll('[data-sc-del]').forEach(b => b.addEventListener('click', () => {
+          state.draftTrialSchedules.splice(Number(b.getAttribute('data-sc-del')), 1);
+          renderDraftSchedulesEditor();
+        }));
+      }
+
+      function updateTrialLiveYield(changedField) {
+        const prodEl = document.getElementById('inp-trial-prod');
+        const okEl = document.getElementById('inp-trial-ok');
+        const ngEl = document.getElementById('inp-trial-ng');
+        let prod = parseInt(prodEl.value, 10) || 0;
+        let ok = parseInt(okEl.value, 10) || 0;
+        let ng = parseInt(ngEl.value, 10) || 0;
+
+        if (changedField === 'prod' && prod >= 0) {
+          ok = Math.max(0, prod - ng);
+          okEl.value = String(ok);
+        } else if (changedField === 'ok' && prod > 0) {
+          ng = Math.max(0, prod - ok);
+          ngEl.value = String(ng);
+        } else if (changedField === 'ng' && prod > 0) {
+          ok = Math.max(0, prod - ng);
+          okEl.value = String(ok);
+        }
+        const yPct = prod > 0 ? ((ok / prod) * 100).toFixed(1) : '0.0';
+        document.getElementById('trial-live-yield').textContent = `${yPct}%`;
+      }
+
+      function openTrialModalForAdd(partId) {
+        if (!state.parts.length) return showToast('กรุณาเพิ่ม Part ก่อนบันทึก Trial', '⚠️');
+        state.editingTrialId = null;
+        const pid = (partId && state.parts.some(p => p.id === partId)) ? partId : state.parts[0].id;
+        const sel = document.getElementById('sel-trial-part');
+        sel.innerHTML = state.parts.map(p => `<option value="${esc(p.id)}">${esc(p.partNo)} — ${esc(p.partName)}</option>`).join('');
+        sel.value = pid;
+        sel.disabled = false;
+
+        const nextNo = getPartTrials(pid).length + 1;
+        const today = getTodayISO();
+        document.getElementById('trial-modal-title').textContent = 'บันทึก Trial ผลิตครั้งใหม่';
+        document.getElementById('inp-trial-no').value = String(nextNo);
+        document.getElementById('inp-trial-label').value = `T${nextNo - 1}`;
+        document.getElementById('inp-trial-date').value = today;
+        document.getElementById('inp-trial-target').value = '50';
+        document.getElementById('inp-trial-prod').value = '50';
+        document.getElementById('inp-trial-ok').value = '48';
+        document.getElementById('inp-trial-ng').value = '2';
+        document.getElementById('inp-trial-ct').value = '';
+        document.getElementById('sel-trial-status').value = 'running';
+        document.getElementById('inp-trial-note').value = '';
+
+        updateTrialLiveYield('');
+        populateSchedulesFromPart(pid, today);
+        openSheet('trial-modal', 'trial-modal-backdrop', 'trial-modal-panel');
+      }
+
+      function openTrialModalForEdit(tr) {
+        state.editingTrialId = tr.id;
+        const sel = document.getElementById('sel-trial-part');
+        sel.innerHTML = state.parts.map(p => `<option value="${esc(p.id)}">${esc(p.partNo)} — ${esc(p.partName)}</option>`).join('');
+        sel.value = tr.partId;
+        sel.disabled = true;
+
+        document.getElementById('trial-modal-title').textContent = `แก้ไข Trial ${tr.label}`;
+        document.getElementById('inp-trial-no').value = String(tr.trialNo || 1);
+        document.getElementById('inp-trial-label').value = tr.label || '';
+        document.getElementById('inp-trial-date').value = tr.date || getTodayISO();
+        document.getElementById('inp-trial-target').value = String(tr.targetQty || 0);
+        document.getElementById('inp-trial-prod').value = String(tr.producedQty || 0);
+        document.getElementById('inp-trial-ok').value = String(tr.okQty || 0);
+        document.getElementById('inp-trial-ng').value = String(tr.ngQty || 0);
+        document.getElementById('inp-trial-ct').value = tr.actualCt ? String(tr.actualCt) : '';
+        document.getElementById('sel-trial-status').value = tr.status || 'pass';
+        document.getElementById('inp-trial-note').value = tr.note || '';
+
+        const part = state.parts.find(p => p.id === tr.partId);
+        const line = part ? calcLineMetrics(part) : { bottleneckCt: 0 };
+        document.getElementById('trial-std-ct-hint').textContent = line.bottleneckCt > 0 ? `(Std ${line.bottleneckCt}s)` : '';
+
+        state.draftTrialSchedules = ensureTrialSchedules(tr).map(s => ({ ...s }));
+        updateTrialLiveYield('');
+        renderDraftSchedulesEditor();
+        openSheet('trial-modal', 'trial-modal-backdrop', 'trial-modal-panel');
+      }
+
+      function updateOpPreview() {
+        const ct = parseFloat(document.getElementById('inp-op-ct').value) || 0;
+        const hrs = parseFloat(document.getElementById('inp-op-hrs').value) || 16;
+        const eff = parseFloat(document.getElementById('inp-op-eff').value) || 85;
+        const m = calcOpMetrics({ ct, workHours: hrs, eff });
+        document.getElementById('op-preview-cap').textContent = `${fmtInt(m.maxCap)} ชิ้น/วัน`;
+        document.getElementById('op-preview-out').textContent = `${fmtInt(m.stdOutput)} ชิ้น/วัน`;
+      }
+
+      function openOpModal(part, op) {
+        state.editingOpId = op ? op.id : null;
+        const nextOpNo = `OP${((part.processFlow || []).length + 1) * 10}`;
+        document.getElementById('op-modal-title').textContent = op ? `แก้ไข ${op.opNo}` : 'เพิ่มขั้นตอน Standard OP';
+        document.getElementById('inp-op-no').value = op ? op.opNo : nextOpNo;
+        document.getElementById('inp-op-name').value = op ? op.name : '';
+        document.getElementById('inp-op-machine').value = op ? (op.machine || '') : '';
+        document.getElementById('inp-op-ct').value = op ? String(op.ct || 0) : '35';
+        document.getElementById('inp-op-hrs').value = op ? String(op.workHours || 16) : '16';
+        document.getElementById('inp-op-eff').value = op ? String(op.eff || 85) : '85';
+        updateOpPreview();
+        openSheet('op-modal', 'op-modal-backdrop', 'op-modal-panel');
+      }
+
+      function renderLtPicker(query) {
+        const q = (query || '').trim().toLowerCase();
+        const matches = state.toolDatabase.filter(t => !q || `${t.code} ${t.description} ${t.brand}`.toLowerCase().includes(q)).slice(0, 30);
+        const list = document.getElementById('lt-db-list');
+        if (!matches.length) {
+          list.innerHTML = `<p style="font-size:11.5px; color:var(--text-muted); text-align:center; padding:10px;">ไม่พบรหัสในคลัง — กรอกด้านล่างเพื่อสร้างใหม่ได้</p>`;
+          return;
+        }
+        list.innerHTML = matches.map(t => `
+          <button type="button" data-pick-tcode="${esc(t.code)}" class="db-pick-row">
+            <div style="min-width:0; flex:1;">
+              <span class="mono" style="font-size:12px; font-weight:800; color:var(--accent);">${esc(t.code)}</span>
+              <p class="truncate" style="font-size:11.5px; color:var(--text-secondary);">${esc(t.description)}</p>
+            </div>
+            <span style="font-size:11px; color:var(--green); font-weight:700; flex-shrink:0;">เลือก</span>
+          </button>
+        `).join('');
+
+        list.querySelectorAll('[data-pick-tcode]').forEach(b => b.addEventListener('click', () => {
+          const item = lookupTool(b.getAttribute('data-pick-tcode'));
+          if (!item) return;
+          document.getElementById('inp-lt-code').value = item.code;
+          document.getElementById('inp-lt-desc').value = item.description;
+          document.getElementById('sel-lt-cat').value = item.category || 'cutting_tool';
+          document.getElementById('inp-lt-life').value = item.stdLife || '';
+          showToast(`เลือก ${item.code} แล้ว`, '✓');
+        }));
+      }
+
+      function openLinkToolModal(part, opId) {
+        state.linkingOpId = opId;
+        const op = (part.processFlow || []).find(x => x.id === opId);
+        document.getElementById('link-tool-title').textContent = op ? `ผูก Tool เข้า ${op.opNo}` : 'ผูก Standard Tool';
+        document.getElementById('inp-lt-search').value = '';
+        document.getElementById('inp-lt-code').value = '';
+        document.getElementById('inp-lt-station').value = '';
+        document.getElementById('inp-lt-desc').value = '';
+        document.getElementById('sel-lt-cat').value = 'cutting_tool';
+        document.getElementById('inp-lt-life').value = '';
+        document.getElementById('chk-lt-save-master').checked = true;
+        renderLtPicker('');
+        openSheet('link-tool-modal', 'link-tool-backdrop', 'link-tool-panel');
+      }
+
+      function openToolDbModal(item) {
+        state.editingToolDbId = item ? item.id : null;
+        document.getElementById('tooldb-modal-title').textContent = item ? `แก้ไข Tool: ${item.code}` : 'เพิ่ม Tool ใหม่เข้าคลัง';
+        document.getElementById('inp-tdb-code').value = item ? item.code : '';
+        document.getElementById('sel-tdb-cat').value = item ? (item.category || 'cutting_tool') : 'cutting_tool';
+        document.getElementById('inp-tdb-desc').value = item ? (item.description || '') : '';
+        document.getElementById('inp-tdb-brand').value = item ? (item.brand || '') : '';
+        document.getElementById('inp-tdb-life').value = item ? (item.stdLife || '') : '';
+        document.getElementById('inp-tdb-notes').value = item ? (item.notes || '') : '';
+
+        const delBtn = document.getElementById('btn-del-tdb');
+        const xrefBox = document.getElementById('tdb-xref-box');
+        if (item) {
+          delBtn.classList.remove('hidden');
+          const refs = getToolUsageList(item.code);
+          xrefBox.classList.remove('hidden');
+          document.getElementById('tdb-xref-chips').innerHTML = refs.length
+            ? refs.map(r => `<span class="badge badge-blue mono">${esc(r.partNo)} (${esc(r.opNo)})</span>`).join('')
+            : `<span style="font-size:11.5px; color:var(--text-muted);">ยังไม่ได้ผูกกับ Part ใด</span>`;
+        } else {
+          delBtn.classList.add('hidden');
+          xrefBox.classList.add('hidden');
+        }
+        openSheet('tooldb-modal', 'tooldb-modal-backdrop', 'tooldb-modal-panel');
       }
 
       // -----------------------------------------------------------------------
@@ -3131,6 +3483,9 @@
                   <h4 style="font-size:14px; font-weight:700; margin-top:3px;">${esc(op.name)}</h4>
                   ${op.machine ? `<p style="font-size:11.5px; color:var(--text-secondary);">⚙️ ${esc(op.machine)}</p>` : ''}
                 </div>
+                <button type="button" data-cycle-op-st="${esc(op.id)}" class="badge ${(SCHED_STATUS[op.status] || SCHED_STATUS.pending).badge}" style="padding:5px 10px; font-size:11px;">
+                  ${(SCHED_STATUS[op.status] || SCHED_STATUS.pending).label} ↻
+                </button>
               </div>
               <div class="op-metric-row tabular">
                 <div class="op-metric-box"><p style="font-size:9.5px; color:var(--text-secondary);">Std CT</p><p style="font-size:14px; font-weight:800;">${m.ct}s</p></div>
@@ -3167,6 +3522,13 @@
           document.getElementById('iso-lightbox').classList.remove('hidden');
         });
         document.getElementById('btn-add-op').addEventListener('click', () => openOpModal(part, null));
+        container.querySelectorAll('[data-cycle-op-st]').forEach(b => b.addEventListener('click', () => {
+          const op = part.processFlow.find(x => x.id === b.getAttribute('data-cycle-op-st'));
+          if (!op) return;
+          const order = ['pending', 'in_progress', 'done'];
+          op.status = order[(order.indexOf(op.status) + 1) % order.length];
+          saveData(); renderPartDetail();
+        }));
         container.querySelectorAll('[data-move-op]').forEach(b => b.addEventListener('click', () => {
           const i = part.processFlow.findIndex(x => x.id === b.getAttribute('data-move-op'));
           const d = Number(b.getAttribute('data-dir'));
@@ -4231,6 +4593,13 @@
         // OP, Link Tool, Master Tool DB & Bulk Import
         document.getElementById('btn-close-op-modal').addEventListener('click', () => closeSheet('op-modal', 'op-modal-backdrop', 'op-modal-panel'));
         document.getElementById('op-modal-backdrop').addEventListener('click', () => closeSheet('op-modal', 'op-modal-backdrop', 'op-modal-panel'));
+        document.querySelectorAll('[data-qop]').forEach(b => b.addEventListener('click', () => {
+          document.getElementById('inp-op-name').value = b.getAttribute('data-qop');
+        }));
+        document.querySelectorAll('[data-qhrs]').forEach(b => b.addEventListener('click', () => {
+          document.getElementById('inp-op-hrs').value = b.getAttribute('data-qhrs');
+          updateOpPreview();
+        }));
         ['inp-op-ct', 'inp-op-hrs', 'inp-op-eff'].forEach(id => document.getElementById(id).addEventListener('input', updateOpPreview));
         document.getElementById('op-form').addEventListener('submit', e => {
           e.preventDefault();
@@ -4295,13 +4664,29 @@
         });
         document.getElementById('btn-del-tdb').addEventListener('click', () => {
           const id = state.editingToolDbId;
-          state.toolDatabase = state.toolDatabase.filter(x => x.id !== id);
-          saveData(); renderAll(); closeSheet('tooldb-modal', 'tooldb-modal-backdrop', 'tooldb-modal-panel');
-          showToast('ลบ Tool แล้ว', '🗑️');
+          const item = state.toolDatabase.find(x => x.id === id);
+          if (!item) return;
+          openConfirm({
+            title: `ลบ Tool ${item.code}?`,
+            msg: 'รหัสนี้จะถูกลบออกจากคลัง Tool Database',
+            okText: 'ลบ Tool',
+            onOk: () => {
+              state.toolDatabase = state.toolDatabase.filter(x => x.id !== id);
+              saveData(); renderAll(); closeSheet('tooldb-modal', 'tooldb-modal-backdrop', 'tooldb-modal-panel');
+              showToast('ลบ Tool แล้ว', '🗑️');
+            }
+          });
         });
 
         document.getElementById('btn-close-bulk').addEventListener('click', () => closeSheet('bulk-modal', 'bulk-modal-backdrop', 'bulk-modal-panel'));
         document.getElementById('bulk-modal-backdrop').addEventListener('click', () => closeSheet('bulk-modal', 'bulk-modal-backdrop', 'bulk-modal-panel'));
+        document.getElementById('inp-bulk-text').addEventListener('input', e => {
+          const cnt = e.target.value.trim().split(/\r?\n/).filter(l => {
+            const cols = l.includes('\t') ? l.split('\t') : l.split(',');
+            return (cols[0] || '').trim() && (cols[1] || '').trim();
+          }).length;
+          document.getElementById('bulk-detect-count').textContent = `ตรวจพบ ${cnt} แถวที่พร้อมนำเข้า`;
+        });
         document.getElementById('btn-run-bulk-import').addEventListener('click', () => {
           const raw = document.getElementById('inp-bulk-text').value.trim();
           if (!raw) return showToast('กรุณาวางข้อมูลก่อน', '⚠️');
@@ -4339,7 +4724,7 @@
             try {
               const p = JSON.parse(ev.target.result);
               if (!Array.isArray(p.parts)) throw new Error();
-              state.parts = p.parts; state.toolDatabase = p.toolDatabase || []; state.trials = p.trials || [];
+              normalizeState(p);
               saveData(); renderAll(); showToast('นำเข้าข้อมูลเรียบร้อย', '📥');
             } catch { showToast('ไฟล์สำรองไม่ถูกต้อง', '⚠️'); }
             finally { e.target.value = ''; }
@@ -4396,6 +4781,20 @@
         });
         document.getElementById('btn-close-png-save').addEventListener('click', () => closeSheet('png-save-modal', 'png-save-backdrop', 'png-save-panel'));
         document.getElementById('png-save-backdrop').addEventListener('click', () => closeSheet('png-save-modal', 'png-save-backdrop', 'png-save-panel'));
+        document.getElementById('btn-png-share').addEventListener('click', async () => {
+          const imgSrc = document.getElementById('png-save-img').src;
+          const fname = document.getElementById('png-download-link').download || 'Trial_Summary.png';
+          try {
+            const res = await fetch(imgSrc);
+            const blob = await res.blob();
+            const file = new File([blob], fname, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: 'New Model Trial Summary' });
+              return;
+            }
+          } catch (e) {}
+          showToast('แตะค้างที่รูปด้านบนเพื่อบันทึกหรือแชร์บน iPhone', '🖼️');
+        });
         window.addEventListener('resize', scaleExecutiveSlide);
       }
 
